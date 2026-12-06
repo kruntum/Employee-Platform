@@ -1,0 +1,66 @@
+/* Explicit CSS cascade layer ordering for Tailwind CSS 4 + Ant Design v6 */
+@layer theme, base, antd, components, utilities;
+
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/preflight.css" layer(base);
+@import "tailwindcss/utilities.css" layer(utilities);
+
+html,
+body,
+#root {
+  height: 100%;
+  overflow: hidden;
+}
+
+.ep-table .ant-table-thead > tr > th,
+.ep-table .ant-table-tbody > tr > td {
+  white-space: nowrap;
+}
+
+/* Flex-fill table container: exact remaining Card height, internal scrollbars + visible pagination */
+.ep-table-fill {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 0;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.ep-table-fill .ant-table-wrapper,
+.ep-table-fill .ant-spin-nested-loading,
+.ep-table-fill .ant-spin,
+.ep-table-fill .ant-spin-container {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 0;
+  min-height: 0;
+  height: 100%;
+  overflow: hidden;
+}
+
+.ep-table-fill .ant-table,
+.ep-table-fill .ant-table-container {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 0;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.ep-table-fill .ant-table-header {
+  flex: 0 0 auto;
+}
+
+.ep-table-fill .ant-table-body {
+  flex: 1 1 0;
+  height: 0;
+  min-height: 0;
+  max-height: none !important;
+  overflow: auto !important;
+}
+
+.ep-table-fill .ant-table-pagination {
+  flex: 0 0 auto;
+  margin-top: 12px !important;
+  margin-bottom: 0 !important;
+}

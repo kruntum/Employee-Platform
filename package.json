@@ -1,0 +1,42 @@
+{
+  "name": "employee-platform",
+  "version": "0.1.0",
+  "private": true,
+  "packageManager": "bun@1.4.5",
+  "engines": {
+    "bun": ">=1.4.5"
+  },
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "bun --parallel --filter '*' dev",
+    "dev:api": "bun --hot apps/api/src/index.ts",
+    "dev:web": "bun run --cwd apps/web dev",
+    "build": "bun run --cwd packages/shared build && bun run --cwd packages/validation build && bun run --cwd packages/api-client build && bun run --cwd apps/api build && bun run --cwd apps/web build",
+    "typecheck": "bun run --cwd packages/shared typecheck && bun run --cwd packages/validation typecheck && bun run --cwd packages/api-client typecheck && bun run --cwd apps/api typecheck && bun run --cwd apps/web typecheck",
+    "test": "bun test apps packages",
+    "test:e2e": "bunx playwright test",
+    "db:generate": "bunx drizzle-kit generate --config=drizzle.config.ts",
+    "db:migrate": "bunx drizzle-kit migrate --config=drizzle.config.ts",
+    "db:push": "bunx drizzle-kit push --config=drizzle.config.ts",
+    "db:studio": "bunx drizzle-kit studio --config=drizzle.config.ts",
+    "db:seed": "bun run drizzle/seed/index.ts",
+    "db:bootstrap-admin": "bun run drizzle/seed/bootstrap-admin.ts",
+    "docker:dev:up": "docker compose -f compose.yaml -f compose.dev.yaml up --build",
+    "docker:dev:down": "docker compose -f compose.yaml -f compose.dev.yaml down",
+    "docker:prod:up": "docker compose -f compose.yaml -f compose.prod.yaml up -d --build",
+    "docker:prod:down": "docker compose -f compose.yaml -f compose.prod.yaml down"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.65.2",
+    "@types/bun": "latest",
+    "drizzle-kit": "^0.31.0",
+    "typescript": "^5.8.0"
+  },
+  "dependencies": {
+    "drizzle-orm": "^0.44.0",
+    "postgres": "^3.4.5"
+  }
+}

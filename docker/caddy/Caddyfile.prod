@@ -1,0 +1,30 @@
+{
+	email {$CADDY_EMAIL:admin@company.example.com}
+}
+
+{$APP_DOMAIN:localhost} {
+	encode zstd gzip
+
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		-Server
+	}
+
+	# Route /api/* to Bun + Hono backend on internal Docker network
+	handle /api/* {
+		reverse_proxy api:3000 {
+			header_up X-Forwarded-Proto {scheme}
+			header_up X-Real-IP {remote_host}
+		}
+	}
+
+	# Serve React static build with SPA fallback
+	handle {
+		root * /srv/web
+		try_files {path} /index.html
+		file_server
+	}
+}

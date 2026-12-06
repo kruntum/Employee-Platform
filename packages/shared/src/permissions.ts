@@ -1,0 +1,220 @@
+export const DATA_SCOPES = ["own", "department", "all"] as const;
+export type DataScope = (typeof DATA_SCOPES)[number];
+
+export const SYSTEM_ROLE_CODES = [
+  "SUPER_ADMIN",
+  "ADMIN",
+  "MANAGER",
+  "STAFF",
+] as const;
+export type SystemRoleCode = (typeof SYSTEM_ROLE_CODES)[number];
+
+export interface PermissionDefinition {
+  readonly key: PermissionKey;
+  readonly module: string;
+  readonly name: string;
+  readonly description: string;
+  readonly defaultScope: DataScope;
+}
+
+export const PERMISSIONS = {
+  // Employee / Member Management
+  MEMBER_VIEW: "member.view",
+  MEMBER_CREATE: "member.create",
+  MEMBER_UPDATE: "member.update",
+  MEMBER_DELETE: "member.delete",
+
+  // Department Management
+  DEPARTMENT_VIEW: "department.view",
+  DEPARTMENT_MANAGE: "department.manage",
+
+  // Position Management
+  POSITION_VIEW: "position.view",
+  POSITION_MANAGE: "position.manage",
+
+  // Role & Permission Management
+  ROLE_VIEW: "role.view",
+  ROLE_MANAGE: "role.manage",
+  PERMISSION_VIEW: "permission.view",
+
+  // Future: Employee Evaluation
+  EVALUATION_VIEW: "evaluation.view",
+  EVALUATION_CREATE: "evaluation.create",
+  EVALUATION_APPROVE: "evaluation.approve",
+
+  // Future: Employee Error / Incident Records
+  ERROR_RECORD_VIEW: "error_record.view",
+  ERROR_RECORD_CREATE: "error_record.create",
+  ERROR_RECORD_MANAGE: "error_record.manage",
+
+  // Future: Attendance
+  ATTENDANCE_VIEW: "attendance.view",
+  ATTENDANCE_CHECKIN: "attendance.checkin",
+  ATTENDANCE_CHECKOUT: "attendance.checkout",
+
+  // System
+  AUDIT_LOG_VIEW: "audit_log.view",
+  SYSTEM_SETTINGS: "system.settings",
+} as const;
+
+export type PermissionKey = (typeof PERMISSIONS)[keyof typeof PERMISSIONS];
+
+export const PERMISSION_REGISTRY: readonly PermissionDefinition[] = [
+  {
+    key: PERMISSIONS.MEMBER_VIEW,
+    module: "member",
+    name: "View Members",
+    description: "View employee directory and employee profiles",
+    defaultScope: "all",
+  },
+  {
+    key: PERMISSIONS.MEMBER_CREATE,
+    module: "member",
+    name: "Create Members",
+    description: "Provision new employee accounts and profiles",
+    defaultScope: "all",
+  },
+  {
+    key: PERMISSIONS.MEMBER_UPDATE,
+    module: "member",
+    name: "Update Members",
+    description: "Edit employee profile details and account status",
+    defaultScope: "all",
+  },
+  {
+    key: PERMISSIONS.MEMBER_DELETE,
+    module: "member",
+    name: "Deactivate Members",
+    description: "Offboard or deactivate employee accounts without erasing history",
+    defaultScope: "all",
+  },
+  {
+    key: PERMISSIONS.DEPARTMENT_VIEW,
+    module: "department",
+    name: "View Departments",
+    description: "View company departments",
+    defaultScope: "all",
+  },
+  {
+    key: PERMISSIONS.DEPARTMENT_MANAGE,
+    module: "department",
+    name: "Manage Departments",
+    description: "Create, update, and archive departments",
+    defaultScope: "all",
+  },
+  {
+    key: PERMISSIONS.POSITION_VIEW,
+    module: "position",
+    name: "View Positions",
+    description: "View job positions",
+    defaultScope: "all",
+  },
+  {
+    key: PERMISSIONS.POSITION_MANAGE,
+    module: "position",
+    name: "Manage Positions",
+    description: "Create, update, and archive job positions",
+    defaultScope: "all",
+  },
+  {
+    key: PERMISSIONS.ROLE_VIEW,
+    module: "rbac",
+    name: "View Roles",
+    description: "View roles and assigned permissions",
+    defaultScope: "all",
+  },
+  {
+    key: PERMISSIONS.ROLE_MANAGE,
+    module: "rbac",
+    name: "Manage Roles",
+    description: "Create, update, and assign roles and permissions",
+    defaultScope: "all",
+  },
+  {
+    key: PERMISSIONS.PERMISSION_VIEW,
+    module: "rbac",
+    name: "View Permissions",
+    description: "View system permission registry",
+    defaultScope: "all",
+  },
+  {
+    key: PERMISSIONS.EVALUATION_VIEW,
+    module: "evaluation",
+    name: "View Evaluations",
+    description: "View employee performance evaluations",
+    defaultScope: "department",
+  },
+  {
+    key: PERMISSIONS.EVALUATION_CREATE,
+    module: "evaluation",
+    name: "Create Evaluations",
+    description: "Create employee performance evaluations",
+    defaultScope: "department",
+  },
+  {
+    key: PERMISSIONS.EVALUATION_APPROVE,
+    module: "evaluation",
+    name: "Approve Evaluations",
+    description: "Approve submitted employee evaluations",
+    defaultScope: "all",
+  },
+  {
+    key: PERMISSIONS.ERROR_RECORD_VIEW,
+    module: "error_record",
+    name: "View Incident Records",
+    description: "View employee error and incident records",
+    defaultScope: "department",
+  },
+  {
+    key: PERMISSIONS.ERROR_RECORD_CREATE,
+    module: "error_record",
+    name: "Create Incident Records",
+    description: "Log employee error or incident records",
+    defaultScope: "department",
+  },
+  {
+    key: PERMISSIONS.ERROR_RECORD_MANAGE,
+    module: "error_record",
+    name: "Manage Incident Records",
+    description: "Update and resolve employee error or incident records",
+    defaultScope: "all",
+  },
+  {
+    key: PERMISSIONS.ATTENDANCE_VIEW,
+    module: "attendance",
+    name: "View Attendance",
+    description: "View attendance check-in/check-out records",
+    defaultScope: "own",
+  },
+  {
+    key: PERMISSIONS.ATTENDANCE_CHECKIN,
+    module: "attendance",
+    name: "Attendance Check-in",
+    description: "Record attendance check-in",
+    defaultScope: "own",
+  },
+  {
+    key: PERMISSIONS.ATTENDANCE_CHECKOUT,
+    module: "attendance",
+    name: "Attendance Check-out",
+    description: "Record attendance check-out",
+    defaultScope: "own",
+  },
+  {
+    key: PERMISSIONS.AUDIT_LOG_VIEW,
+    module: "system",
+    name: "View Audit Logs",
+    description: "View security and administrative audit logs",
+    defaultScope: "all",
+  },
+  {
+    key: PERMISSIONS.SYSTEM_SETTINGS,
+    module: "system",
+    name: "Manage System Settings",
+    description: "View and modify company system settings",
+    defaultScope: "all",
+  },
+] as const;
+
+export const ALL_PERMISSION_KEYS: readonly PermissionKey[] =
+  PERMISSION_REGISTRY.map((p) => p.key);

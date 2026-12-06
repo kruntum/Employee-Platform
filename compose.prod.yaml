@@ -1,0 +1,52 @@
+services:
+  # PostgreSQL has NO published ports in production (internal network only)
+  api:
+    build:
+      context: .
+      dockerfile: docker/api.Dockerfile
+      target: prod
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      API_PORT: 3000
+      DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
+      BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?BETTER_AUTH_SECRET is required in production}
+      BETTER_AUTH_URL: https://${APP_DOMAIN:?APP_DOMAIN is required in production}
+      TRUSTED_ORIGINS: https://${APP_DOMAIN}
+      CORS_ORIGIN: https://${APP_DOMAIN}
+    networks:
+      - employee_platform_internal
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:3000/api/health || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+
+  caddy:
+    build:
+      context: .
+      dockerfile: docker/web.Dockerfile
+      target: prod
+    restart: unless-stopped
+    depends_on:
+      api:
+        condition: service_healthy
+    environment:
+      APP_DOMAIN: ${APP_DOMAIN:?APP_DOMAIN is required in production}
+      CADDY_EMAIL: ${CADDY_EMAIL:?CADDY_EMAIL is required in production}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - caddy_data:/data
+      - caddy_config:/config
+    networks:
+      - employee_platform_internal
+
+volumes:
+  caddy_data:
+  caddy_config:

@@ -1,0 +1,48 @@
+import type { PermissionKey } from "@employee-platform/shared";
+import { Result, Spin } from "antd";
+import type { ReactNode } from "react";
+import { Navigate, useLocation } from "react-router";
+import { useCurrentUserQuery } from "../features/auth/useAuth";
+
+interface ProtectedRouteProps {
+  children: ReactNode;
+  requiredPermission?: PermissionKey;
+}
+
+export function ProtectedRoute({
+  children,
+  requiredPermission,
+}: ProtectedRouteProps) {
+  const location = useLocation();
+  const { data, isLoading } = useCurrentUserQuery();
+
+  if (isLoading) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-slate-50">
+        <Spin size="large" />
+      </div>
+    );
+  }
+
+  if (!data) {
+    return <Navigate to="/login" state={{ from: location.pathname }} replace />;
+  }
+
+  if (requiredPermission) {
+    const isSuperAdmin = data.user.roles.some((r) => r.code === "SUPER_ADMIN");
+    const allowed =
+      isSuperAdmin || data.user.permissions.includes(requiredPermission);
+
+    if (!allowed) {
+      return (
+        <Result
+          status="403"
+          title="403 — Access Denied"
+          subTitle="You do not have permission to access this page."
+        />
+      );
+    }
+  }
+
+  return <>{children}</>;
+}
