@@ -144,7 +144,7 @@ export async function setUserRolesHandler(
   const detail = await setUserRoles(
     userId,
     body,
-    authUser.id,
+    authUser,
     extractRequestMeta(c)
   );
   const payload: ApiSuccessResponse<UserAccessDetail> = {
@@ -170,7 +170,7 @@ export async function setUserPermissionsHandler(
   const detail = await setUserPermissionOverrides(
     userId,
     body,
-    authUser.id,
+    authUser,
     extractRequestMeta(c)
   );
   const payload: ApiSuccessResponse<UserAccessDetail> = {

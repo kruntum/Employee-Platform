@@ -55,10 +55,9 @@ docker compose -f compose.yaml -f compose.prod.yaml up -d --wait postgres
 Run one-off initialization inside the internal Docker network (without exposing Postgres to the host):
 
 ```bash
-# Apply Drizzle SQL migrations
+# Apply Drizzle SQL migrations, seed system roles/permissions, and bootstrap initial SUPER_ADMIN
 docker compose -f compose.yaml -f compose.prod.yaml run --rm --no-deps \
-  -e DATABASE_URL="postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}" \
-  api sh -c "bun run db:migrate && bun run db:seed && bun run db:bootstrap-admin"
+  api sh -c "bun run dist/migrate.js && bun run dist/seed.js && bun run dist/bootstrap-admin.js"
 ```
 
 *(Alternatively, if running from a bastion/CI container on the same network, execute `bun run db:migrate`, `bun run db:seed`, and `bun run db:bootstrap-admin`.)*

@@ -25,7 +25,10 @@ COPY tsconfig.base.json tsconfig.json drizzle.config.ts ./
 COPY packages ./packages
 COPY drizzle ./drizzle
 COPY apps/api ./apps/api
-RUN bun run --cwd apps/api build
+RUN bun run --cwd apps/api build \
+  && bun build drizzle/migrate.ts --outfile apps/api/dist/migrate.js --target bun \
+  && bun build drizzle/seed/index.ts --outfile apps/api/dist/seed.js --target bun \
+  && bun build drizzle/seed/bootstrap-admin.ts --outfile apps/api/dist/bootstrap-admin.js --target bun
 
 # ---- Production runtime (non-root, no source mount) ----
 FROM oven/bun:1.4.5-alpine AS prod

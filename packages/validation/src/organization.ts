@@ -11,6 +11,23 @@ const isoDateString = z
   .string()
   .regex(/^\d{4}-\d{2}-\d{2}$/, "Date must be in YYYY-MM-DD format");
 
+const httpUrlSchema = z
+  .string()
+  .trim()
+  .url("Must be a valid URL")
+  .max(500)
+  .refine(
+    (val) => {
+      try {
+        const protocol = new URL(val).protocol;
+        return protocol === "https:" || protocol === "http:";
+      } catch {
+        return false;
+      }
+    },
+    { message: "URL must use http:// or https://" }
+  );
+
 // ---- Department Schemas ----
 export const listDepartmentsQuerySchema = paginationQuerySchema.extend({
   isActive: z
@@ -91,7 +108,7 @@ export const createMemberSchema = z.object({
   positionId: uuidSchema,
   employmentStatus: employmentStatusSchema.default("ACTIVE"),
   hireDate: isoDateString,
-  profileImageUrl: z.string().trim().url().max(500).nullable().optional(),
+  profileImageUrl: httpUrlSchema.nullable().optional(),
   roleCodes: z
     .array(z.string().trim().min(1).max(64))
     .min(1, "At least one role is required")
@@ -119,7 +136,7 @@ export const updateMemberSchema = z.object({
   employmentStatus: employmentStatusSchema.optional(),
   hireDate: isoDateString.optional(),
   resignedAt: isoDateString.nullable().optional(),
-  profileImageUrl: z.string().trim().url().max(500).nullable().optional(),
+  profileImageUrl: httpUrlSchema.nullable().optional(),
   isActive: z.boolean().optional(),
 });
 export type UpdateMemberInput = z.infer<typeof updateMemberSchema>;

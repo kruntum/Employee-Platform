@@ -1,25 +1,36 @@
-import { DeleteOutlined } from "@ant-design/icons";
+import { DeleteOutlined, LockOutlined } from "@ant-design/icons";
 import type { UserSessionItem } from "@employee-platform/shared";
 import {
   App as AntdApp,
   Button,
   Card,
+  Checkbox,
   Descriptions,
+  Form,
+  Input,
   Popconfirm,
   Space,
   Table,
   Tag,
-  Typography,
 } from "antd";
 import type { ColumnsType } from "antd/es/table";
 import { CodeTag } from "../components/CodeTag";
 import { EmploymentStatusTag } from "../components/EmploymentStatusTag";
+import { PageHeader } from "../components/PageHeader";
 import {
+  useChangePasswordMutation,
   useCurrentUserQuery,
   useMySessionsQuery,
   useRevokeMySessionMutation,
 } from "../features/auth/useAuth";
 import { useUiStore } from "../stores/ui.store";
+
+interface ChangePasswordFormValues {
+  currentPassword: string;
+  newPassword: string;
+  confirmPassword: string;
+  revokeOtherSessions: boolean;
+}
 
 export function ProfileSessionsPage() {
   const { message } = AntdApp.useApp();
@@ -27,6 +38,24 @@ export function ProfileSessionsPage() {
   const { data: me } = useCurrentUserQuery();
   const sessionsQuery = useMySessionsQuery();
   const revokeMutation = useRevokeMySessionMutation();
+  const changePasswordMutation = useChangePasswordMutation();
+  const [passwordForm] = Form.useForm<ChangePasswordFormValues>();
+
+  const handleChangePassword = async (values: ChangePasswordFormValues) => {
+    try {
+      await changePasswordMutation.mutateAsync({
+        currentPassword: values.currentPassword,
+        newPassword: values.newPassword,
+        revokeOtherSessions: values.revokeOtherSessions,
+      });
+      message.success("Password updated successfully");
+      passwordForm.resetFields();
+    } catch (err) {
+      message.error(
+        err instanceof Error ? err.message : "Failed to change password"
+      );
+    }
+  };
 
   const handleRevoke = async (sessionId: string) => {
     try {
@@ -86,15 +115,11 @@ export function ProfileSessionsPage() {
   ];
 
   return (
-    <div className="space-y-6">
-      <div>
-        <Typography.Title level={3} className="!mb-0">
-          My Profile &amp; Active Sessions
-        </Typography.Title>
-        <Typography.Text type="secondary">
-          Review your account details and manage active login sessions
-        </Typography.Text>
-      </div>
+    <div className="space-y-4">
+      <PageHeader
+        title="My Profile & Active Sessions"
+        subtitle="Review your account details, change your password, and manage active login sessions"
+      />
 
       <Card title="Account Information">
         <Descriptions column={{ xs: 1, sm: 2 }} bordered size="small">
@@ -150,6 +175,73 @@ export function ProfileSessionsPage() {
           </Descriptions>
         </Card>
       )}
+
+      <Card title="Change Password">
+        <Form<ChangePasswordFormValues>
+          form={passwordForm}
+          layout="vertical"
+          className="max-w-md"
+          initialValues={{ revokeOtherSessions: true }}
+          onFinish={(values) => void handleChangePassword(values)}
+        >
+          <Form.Item
+            label="Current Password"
+            name="currentPassword"
+            rules={[
+              { required: true, message: "Please enter your current password" },
+            ]}
+          >
+            <Input.Password
+              prefix={<LockOutlined className="text-slate-400" />}
+              autoComplete="current-password"
+            />
+          </Form.Item>
+          <Form.Item
+            label="New Password"
+            name="newPassword"
+            rules={[
+              { required: true, message: "Please enter a new password" },
+              { min: 8, message: "Password must be at least 8 characters" },
+            ]}
+          >
+            <Input.Password
+              prefix={<LockOutlined className="text-slate-400" />}
+              autoComplete="new-password"
+            />
+          </Form.Item>
+          <Form.Item
+            label="Confirm New Password"
+            name="confirmPassword"
+            dependencies={["newPassword"]}
+            rules={[
+              { required: true, message: "Please confirm your new password" },
+              ({ getFieldValue }) => ({
+                validator(_, value) {
+                  if (!value || getFieldValue("newPassword") === value) {
+                    return Promise.resolve();
+                  }
+                  return Promise.reject(new Error("Passwords do not match"));
+                },
+              }),
+            ]}
+          >
+            <Input.Password
+              prefix={<LockOutlined className="text-slate-400" />}
+              autoComplete="new-password"
+            />
+          </Form.Item>
+          <Form.Item name="revokeOtherSessions" valuePropName="checked">
+            <Checkbox>Sign out other devices after password change</Checkbox>
+          </Form.Item>
+          <Button
+            type="primary"
+            htmlType="submit"
+            loading={changePasswordMutation.isPending}
+          >
+            Update Password
+          </Button>
+        </Form>
+      </Card>
 
       <Card title="Active Sessions">
         <Table<UserSessionItem>

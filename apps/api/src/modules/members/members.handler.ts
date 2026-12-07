@@ -51,7 +51,7 @@ export async function createMemberHandler(
 ) {
   const authUser = c.get("authUser");
   const body = createMemberSchema.parse(await c.req.json());
-  const created = await createMember(body, authUser.id, extractRequestMeta(c));
+  const created = await createMember(body, authUser, extractRequestMeta(c));
   const payload: ApiSuccessResponse<EmployeeMemberItem> = {
     success: true,
     data: created,
@@ -68,7 +68,7 @@ export async function updateMemberHandler(
   const updated = await updateMember(
     id,
     body,
-    authUser.id,
+    authUser,
     extractRequestMeta(c)
   );
   const payload: ApiSuccessResponse<EmployeeMemberItem> = {
@@ -87,7 +87,7 @@ export async function offboardMemberHandler(
   const updated = await offboardMember(
     id,
     body,
-    authUser.id,
+    authUser,
     extractRequestMeta(c)
   );
   const payload: ApiSuccessResponse<EmployeeMemberItem> = {

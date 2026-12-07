@@ -112,7 +112,7 @@ export async function createAccountHandler(
 
   const created = await provisionAccount(
     body,
-    authUser.id,
+    authUser,
     extractRequestMeta(c)
   );
 
@@ -140,7 +140,7 @@ export async function updateAccountHandler(
   const updated = await updateAdminAccount(
     targetId,
     body,
-    authUser.id,
+    authUser,
     extractRequestMeta(c)
   );
 
@@ -166,7 +166,7 @@ export async function revokeAccountSessionsHandler(
 
   const revokedCount = await revokeAllSessionsForUser(
     targetId,
-    authUser.id,
+    authUser,
     extractRequestMeta(c)
   );
 

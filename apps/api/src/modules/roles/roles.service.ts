@@ -1,4 +1,5 @@
 import type {
+  AuthUserProfile,
   DataScope,
   PermissionKey,
   RoleItem,
@@ -17,6 +18,10 @@ import { and, asc, count, eq, inArray } from "drizzle-orm";
 import * as schema from "../../../../../drizzle/schema";
 import { db } from "../../lib/db";
 import { AppError } from "../../shared/app-error";
+import {
+  assertCanAssignRoleCodes,
+  assertCanModifyTargetUser,
+} from "../../shared/rbac-guards";
 import type { RequestMeta } from "../../shared/request-meta";
 import { getUserWithAccess } from "../auth/auth.service";
 
@@ -474,9 +479,11 @@ export async function getUserAccessDetail(
 export async function setUserRoles(
   targetUserId: string,
   input: SetUserRolesInput,
-  actorUserId: string,
+  actor: AuthUserProfile,
   reqMeta: RequestMeta
 ): Promise<UserAccessDetail> {
+  await assertCanModifyTargetUser(actor, targetUserId);
+  const actorUserId = actor.id;
   const [targetUser] = await db
     .select({
       id: schema.user.id,
@@ -508,6 +515,11 @@ export async function setUserRoles(
       message: "One or more selected roles do not exist",
     });
   }
+
+  assertCanAssignRoleCodes(
+    actor,
+    nextRoles.map((r) => r.code)
+  );
 
   // Guard: prevent removing SUPER_ADMIN from the last active SUPER_ADMIN
   const nextHasSuperAdmin = nextRoles.some((r) => r.code === "SUPER_ADMIN");
@@ -573,9 +585,11 @@ export async function setUserRoles(
 export async function setUserPermissionOverrides(
   targetUserId: string,
   input: SetUserPermissionsInput,
-  actorUserId: string,
+  actor: AuthUserProfile,
   reqMeta: RequestMeta
 ): Promise<UserAccessDetail> {
+  await assertCanModifyTargetUser(actor, targetUserId);
+  const actorUserId = actor.id;
   const [targetUser] = await db
     .select({ id: schema.user.id, username: schema.user.username })
     .from(schema.user)

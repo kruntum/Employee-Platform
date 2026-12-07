@@ -32,7 +32,16 @@ export const broadcastNotificationSchema = z.object({
   title: z.string().trim().min(2, "Title is required").max(200),
   body: z.string().trim().min(2, "Message body is required").max(1000),
   type: z.enum(["info", "warning", "announcement"]).default("announcement"),
-  link: z.string().trim().max(300).nullable().optional(),
+  link: z
+    .string()
+    .trim()
+    .max(300)
+    .refine(
+      (val) => val.startsWith("/") && !val.startsWith("//"),
+      "Link must be an internal relative path starting with '/'"
+    )
+    .nullable()
+    .optional(),
 });
 export type BroadcastNotificationInput = z.infer<
   typeof broadcastNotificationSchema

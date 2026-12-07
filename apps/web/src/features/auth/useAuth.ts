@@ -164,3 +164,32 @@ export function useRevokeAccountSessionsMutation() {
     mutationFn: (id: string) => apiClient.adminAccounts.revokeSessions(id),
   });
 }
+
+export function useChangePasswordMutation() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (input: {
+      currentPassword: string;
+      newPassword: string;
+      revokeOtherSessions?: boolean;
+    }) => {
+      const result = await authClient.changePassword({
+        currentPassword: input.currentPassword,
+        newPassword: input.newPassword,
+        revokeOtherSessions: input.revokeOtherSessions ?? true,
+      });
+
+      if (result.error) {
+        throw new Error(
+          result.error.message || "Failed to change password"
+        );
+      }
+
+      return result.data;
+    },
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: MY_SESSIONS_QUERY_KEY });
+    },
+  });
+}

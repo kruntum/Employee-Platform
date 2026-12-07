@@ -47,7 +47,28 @@ apps/api/src/modules/<module>/
 4. **Audit logging**: every mutation to roles, permissions, user-role assignments, or account status must record an `audit_logs` entry.
 5. **Preserve employee history**: never hard-delete resigned/terminated employees. Separate `employment_status` (HR status) from login status (`user.isActive` / session revocation).
 
-## 4. TypeScript & Code Quality
+## 4. New Future Module Checklist (Mandatory for Every New Feature Module)
+
+Whenever adding a new domain module (e.g., Attendance, Employee Evaluation, Incident Records, Reports):
+
+1. **Permission Registry (`packages/shared/src/permissions.ts`)**:
+   - Check if permissions already exist in `PERMISSIONS` / `PERMISSION_REGISTRY`; add any new keys with `module`, `name`, `description`, and `defaultScope` (`own` | `department` | `all`).
+   - Update default role mappings in `drizzle/seed/index.ts` (`SUPER_ADMIN`, `ADMIN`, `MANAGER`, `STAFF`) and run `bun run db:seed` (idempotent).
+2. **Database & Migration (`drizzle/schema/`)**:
+   - Add domain schema file, export from `drizzle/schema/index.ts` and `relations.ts`, then run `bun run db:generate` and `bun run db:migrate`.
+3. **Shared Types, Validation & API Client**:
+   - Add DTO types in `packages/shared/src/types.ts`, Zod schemas in `packages/validation/src/`, and typed methods in `packages/api-client/src/client.ts`.
+4. **Backend Module (`apps/api/src/modules/<module>/`)**:
+   - Protect every route with `requireAuth` + `requirePermission(...)` (and enforce data scope when applicable).
+   - Wrap multi-table mutations in `db.transaction(...)`, record `audit_logs`, and emit `createNotification(...)` where users should be notified.
+   - Mount the router in `apps/api/src/app.ts` and document endpoints in `docs/API.md`.
+5. **Frontend UI (`apps/web/src/`)**:
+   - Follow `react-antd-tailwind4` skill: use Ant Design components (`DatePicker`, `Select`, `Modal`, `Drawer`), `<PageHeader>`, `<DataTableCard>`, `<CodeTag>`, and `useHasPermission(...)`.
+   - Register lazy-loaded routes with `<ProtectedRoute requiredPermission={...}>` in `router.tsx` and add navigation under the appropriate Sidebar group (e.g., `Operations`) in `AppShellLayout.tsx`.
+6. **Verification**:
+   - Add unit/integration tests covering happy path, validation (`400`), conflict (`409`), and unauthorized (`403`) cases, then verify `bun run typecheck`, `bun run test`, `bun run test:e2e`, and `bun run build`.
+
+## 5. TypeScript & Code Quality
 
 - Strict mode enabled across all workspaces (`tsconfig.base.json`).
 - Avoid `any`; prefer `unknown` with Zod parsing or explicit narrowing.

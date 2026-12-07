@@ -1,4 +1,5 @@
 import type {
+  AuthUserProfile,
   EmployeeMemberItem,
   PaginationMeta,
   RoleSummary,
@@ -15,6 +16,10 @@ import * as schema from "../../../../../drizzle/schema";
 import { auth } from "../../lib/auth";
 import { db } from "../../lib/db";
 import { AppError } from "../../shared/app-error";
+import {
+  assertCanAssignRoleCodes,
+  assertCanModifyTargetUser,
+} from "../../shared/rbac-guards";
 import type { RequestMeta } from "../../shared/request-meta";
 
 async function hydrateMemberRoles(
@@ -257,9 +262,11 @@ export async function getMemberById(id: string): Promise<EmployeeMemberItem> {
 
 export async function createMember(
   input: CreateMemberInput,
-  actorUserId: string,
+  actor: AuthUserProfile,
   reqMeta: RequestMeta
 ): Promise<EmployeeMemberItem> {
+  assertCanAssignRoleCodes(actor, input.roleCodes);
+  const actorUserId = actor.id;
   const normalizedCode = input.employeeCode.toUpperCase();
   const normalizedUsername = input.username.toLowerCase();
   const normalizedEmail = input.email.toLowerCase();
@@ -442,9 +449,10 @@ export async function createMember(
 export async function updateMember(
   id: string,
   input: UpdateMemberInput,
-  actorUserId: string,
+  actor: AuthUserProfile,
   reqMeta: RequestMeta
 ): Promise<EmployeeMemberItem> {
+  const actorUserId = actor.id;
   const [existing] = await db
     .select({
       profile: schema.employeeProfiles,
@@ -462,6 +470,8 @@ export async function updateMember(
       message: "Employee not found",
     });
   }
+
+  await assertCanModifyTargetUser(actor, existing.user.id);
 
   if (input.isActive === false && existing.user.isActive) {
     await assertNotLastActiveSuperAdmin(existing.user.id);
@@ -658,9 +668,10 @@ export async function updateMember(
 export async function offboardMember(
   id: string,
   input: OffboardMemberInput,
-  actorUserId: string,
+  actor: AuthUserProfile,
   reqMeta: RequestMeta
 ): Promise<EmployeeMemberItem> {
+  const actorUserId = actor.id;
   const [existing] = await db
     .select({
       profile: schema.employeeProfiles,
@@ -678,6 +689,8 @@ export async function offboardMember(
       message: "Employee not found",
     });
   }
+
+  await assertCanModifyTargetUser(actor, existing.user.id);
 
   if (input.disableLogin && existing.user.isActive) {
     await assertNotLastActiveSuperAdmin(existing.user.id);

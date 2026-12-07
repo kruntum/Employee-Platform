@@ -3,6 +3,7 @@ import { cors } from "hono/cors";
 import { secureHeaders } from "hono/secure-headers";
 import { auth } from "./lib/auth";
 import { env } from "./lib/env";
+import { csrfOriginMiddleware } from "./middleware/csrf-origin";
 import { errorHandler, notFoundHandler } from "./middleware/error-handler";
 import { requestIdMiddleware } from "./middleware/request-id";
 import { adminAccountRoutes, meRoutes } from "./modules/auth/auth.routes";
@@ -37,6 +38,7 @@ export function createApp() {
       maxAge: 600,
     })
   );
+  app.use("/api/*", csrfOriginMiddleware);
 
   // Health check endpoint (public for Docker / Caddy probes)
   app.route("/api/health", healthRoute);

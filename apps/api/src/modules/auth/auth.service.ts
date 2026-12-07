@@ -17,6 +17,10 @@ import * as schema from "../../../../../drizzle/schema";
 import { auth } from "../../lib/auth";
 import { db } from "../../lib/db";
 import { AppError } from "../../shared/app-error";
+import {
+  assertCanAssignRoleCodes,
+  assertCanModifyTargetUser,
+} from "../../shared/rbac-guards";
 
 export interface RequestMeta {
   ipAddress?: string;
@@ -270,9 +274,11 @@ export async function listAdminAccounts(
 
 export async function provisionAccount(
   input: CreateAccountInput,
-  actorUserId: string,
+  actor: AuthUserProfile,
   reqMeta: RequestMeta
 ): Promise<AdminAccountItem> {
+  assertCanAssignRoleCodes(actor, input.roleCodes);
+  const actorUserId = actor.id;
   const normalizedUsername = input.username.toLowerCase();
   const normalizedEmail = input.email.toLowerCase();
 
@@ -398,9 +404,11 @@ export async function provisionAccount(
 export async function updateAdminAccount(
   targetUserId: string,
   input: UpdateAccountInput,
-  actorUserId: string,
+  actor: AuthUserProfile,
   reqMeta: RequestMeta
 ): Promise<AdminAccountItem> {
+  await assertCanModifyTargetUser(actor, targetUserId);
+  const actorUserId = actor.id;
   const [targetUser] = await db
     .select()
     .from(schema.user)
@@ -570,9 +578,11 @@ export async function updateAdminAccount(
 
 export async function revokeAllSessionsForUser(
   targetUserId: string,
-  actorUserId: string,
+  actor: AuthUserProfile,
   reqMeta: RequestMeta
 ): Promise<number> {
+  await assertCanModifyTargetUser(actor, targetUserId);
+  const actorUserId = actor.id;
   const [targetUser] = await db
     .select({ id: schema.user.id, username: schema.user.username })
     .from(schema.user)
