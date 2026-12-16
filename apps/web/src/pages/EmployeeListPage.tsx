@@ -178,10 +178,17 @@ export function EmployeeListPage() {
       key: "name",
       render: (_, r) => (
         <div>
-          <Typography.Text strong className="block">
-            {r.firstName} {r.lastName}
-            {r.nickname ? ` (${r.nickname})` : ""}
-          </Typography.Text>
+          <div className="flex items-center gap-1.5">
+            <Typography.Text strong>
+              {r.firstName} {r.lastName}
+              {r.nickname ? ` (${r.nickname})` : ""}
+            </Typography.Text>
+            {r.workScheduleMode === "FLEXIBLE" && (
+              <Tag color="cyan" className="!m-0 !text-[10px]">
+                {bi("ยืดหยุ่น/หลายรอบ", "Flexible")}
+              </Tag>
+            )}
+          </div>
           <Typography.Text type="secondary" className="block text-xs">
             @{r.username ?? "—"} · {r.email}
           </Typography.Text>

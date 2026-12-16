@@ -1,6 +1,7 @@
 import type {
   EmployeeMemberItem,
   EmploymentStatus,
+  WorkScheduleMode,
 } from "@employee-platform/shared";
 import { EMPLOYMENT_STATUSES, SYSTEM_ROLE_CODES } from "@employee-platform/shared";
 import {
@@ -40,6 +41,7 @@ interface EmployeeFormValues {
   departmentId: string;
   positionId: string;
   employmentStatus: EmploymentStatus;
+  workScheduleMode: WorkScheduleMode;
   hireDate: Dayjs;
   resignedAt?: Dayjs | null;
   profileImageUrl?: string;
@@ -91,6 +93,7 @@ export function EmployeeFormDrawer({
         departmentId: employee.department.id,
         positionId: employee.position.id,
         employmentStatus: employee.employmentStatus,
+        workScheduleMode: employee.workScheduleMode ?? "STANDARD",
         hireDate: dayjs(employee.hireDate),
         resignedAt: employee.resignedAt ? dayjs(employee.resignedAt) : null,
         profileImageUrl: employee.profileImageUrl ?? "",
@@ -102,6 +105,7 @@ export function EmployeeFormDrawer({
       form.resetFields();
       form.setFieldsValue({
         employmentStatus: "ACTIVE",
+        workScheduleMode: "STANDARD",
         hireDate: dayjs(),
         roleCodes: ["STAFF"],
         isActive: true,
@@ -125,6 +129,7 @@ export function EmployeeFormDrawer({
             departmentId: values.departmentId,
             positionId: values.positionId,
             employmentStatus: values.employmentStatus,
+            workScheduleMode: values.workScheduleMode,
             hireDate: values.hireDate.format("YYYY-MM-DD"),
             resignedAt: values.resignedAt
               ? values.resignedAt.format("YYYY-MM-DD")
@@ -150,6 +155,7 @@ export function EmployeeFormDrawer({
           departmentId: values.departmentId,
           positionId: values.positionId,
           employmentStatus: values.employmentStatus,
+          workScheduleMode: values.workScheduleMode,
           hireDate: values.hireDate.format("YYYY-MM-DD"),
           profileImageUrl: values.profileImageUrl?.trim() || null,
           roleCodes: values.roleCodes,
@@ -323,6 +329,32 @@ export function EmployeeFormDrawer({
                   label: `${p.code} — ${p.name}`,
                   value: p.id,
                 }))}
+              />
+            </Form.Item>
+          </Col>
+          <Col xs={24}>
+            <Form.Item
+              label={bi("รูปแบบเวลาทำงาน / คิด OT", "Work Schedule & OT Mode")}
+              name="workScheduleMode"
+              rules={[{ required: true }]}
+            >
+              <Select
+                options={[
+                  {
+                    value: "STANDARD",
+                    label: bi(
+                      "ปกติ — ออฟฟิศ (08:30–17:30, OT 18:00)",
+                      "Standard — Office (08:30–17:30)"
+                    ),
+                  },
+                  {
+                    value: "FLEXIBLE",
+                    label: bi(
+                      "ยืดหยุ่น / หลายรอบ — หน้างาน/Shipping (ครบ 8 ชม. + Multi-Session)",
+                      "Flexible / Split-Shift (8h threshold + Multi-Session)"
+                    ),
+                  },
+                ]}
               />
             </Form.Item>
           </Col>
