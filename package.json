@@ -23,6 +23,8 @@
     "db:push": "bunx drizzle-kit push --config=drizzle.config.ts",
     "db:studio": "bunx drizzle-kit studio --config=drizzle.config.ts",
     "db:seed": "bun run drizzle/seed/index.ts",
+    "db:export-prod-snapshot": "bun run drizzle/seed/export-prod-snapshot.ts",
+    "db:seed:prod": "bun run drizzle/seed/prod-seed.ts",
     "db:bootstrap-admin": "bun run drizzle/seed/bootstrap-admin.ts",
     "docker:dev:up": "docker compose -f compose.yaml -f compose.dev.yaml up --build",
     "docker:dev:down": "docker compose -f compose.yaml -f compose.dev.yaml down",

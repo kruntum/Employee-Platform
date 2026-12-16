@@ -52,6 +52,7 @@ services:
         condition: service_healthy
     environment:
       APP_DOMAIN: ${APP_DOMAIN:?APP_DOMAIN is required in production}
+      CADDY_SITE_ADDRESS: ${CADDY_SITE_ADDRESS:-${APP_DOMAIN}}
       CADDY_EMAIL: ${CADDY_EMAIL:?CADDY_EMAIL is required in production}
     ports:
       - "80:80"

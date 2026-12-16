@@ -33,7 +33,8 @@ coverage/
 playwright-report/
 test-results/
 
-# Backups
+# Backups & Private Prod Seed Snapshots
 backups/
 *.sql.gz
 *.dump
+drizzle/seed/prod-snapshot.json
