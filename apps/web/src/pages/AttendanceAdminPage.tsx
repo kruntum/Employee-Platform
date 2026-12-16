@@ -650,8 +650,8 @@ export function AttendanceAdminPage() {
       <PageHeader
         title={t("att.admin.title")}
         subtitle={bi(
-          "รอบตัด HR ทุกวันที่ 25 (26 เดือนก่อน – 25 เดือนที่เลือก) • จ.-ศ. 08:30-17:30 (OT 18:00) | เสาร์ 08:30-12:00 (OT 12:30)",
-          "HR payroll cutoff on 25th (26th prev – 25th) • Mon-Fri 08:30-17:30 (OT 18:00) | Sat 08:30-12:00 (OT 12:30)"
+          "รอบตัด HR ทุกวันที่ 25 (26 เดือนก่อน – 25 เดือนที่เลือก) • จ.-ศ. 08:30-17:30 (OT 18:00) | เสาร์ 08:30-12:00 (พัก 12:00-13:30, OT 13:30)",
+          "HR payroll cutoff on 25th (26th prev – 25th) • Mon-Fri 08:30-17:30 (OT 18:00) | Sat 08:30-12:00 (Lunch 12:00-13:30, OT 13:30)"
         )}
         extra={
           <Space wrap>

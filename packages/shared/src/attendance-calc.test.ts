@@ -38,20 +38,28 @@ describe("Company Attendance Schedule & OT Calculator", () => {
     expect(res.otMinutes).toBe(0);
   });
 
-  it("calculates Saturday half-day (08:30-12:00) with OT starting at 12:30", () => {
+  it("calculates Saturday half-day (08:30-12:00) with lunch 12:00-13:30 and OT starting at 13:30", () => {
     // 2026-12-19 is Saturday
     const res = calculateAttendanceMetrics({
       workDate: "2026-12-19",
       checkInAt: "2026-12-19T08:40:00+07:00",
-      checkOutAt: "2026-12-19T14:30:00+07:00",
+      checkOutAt: "2026-12-19T17:30:00+07:00",
     });
     expect(res.dayType).toBe("SATURDAY");
     expect(res.lateMinutes).toBe(10);
     expect(res.earlyLeaveMinutes).toBe(0);
     // 08:40-12:00 = 200 min
     expect(res.regularMinutes).toBe(200);
-    // 12:30-14:30 = 120 min OT
-    expect(res.otMinutes).toBe(120);
+    // 13:30-17:30 = 240 min (4.0h) OT
+    expect(res.otMinutes).toBe(240);
+
+    // Leaving during 12:00-13:30 lunch break = 0 OT
+    const lunchOut = calculateAttendanceMetrics({
+      workDate: "2026-12-19",
+      checkInAt: "2026-12-19T08:30:00+07:00",
+      checkOutAt: "2026-12-19T13:15:00+07:00",
+    });
+    expect(lunchOut.otMinutes).toBe(0);
   });
 
   it("calculates Sunday work as holiday OT without late penalty", () => {

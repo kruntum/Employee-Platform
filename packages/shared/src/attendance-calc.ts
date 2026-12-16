@@ -11,8 +11,8 @@
  * - Saturday (Half-day):
  *   - Start: 08:30 (late counted in minutes after 08:30)
  *   - Regular end: 12:00 (max regular = 3.5h = 210 min)
- *   - Pre-OT break: 12:00 – 12:30 (30 min)
- *   - OT starts: 12:30
+ *   - Lunch break before OT: 12:00 – 13:30 (90 min)
+ *   - OT starts: 13:30
  *
  * - Sunday (Weekly holiday):
  *   - Not counted as late; all worked minutes (minus 12:00–13:30 lunch overlap) count as OT.
@@ -35,7 +35,7 @@ const LUNCH_END_MIN = 13 * 60 + 30; // 13:30 = 810
 const WEEKDAY_END_MIN = 17 * 60 + 30; // 17:30 = 1050
 const WEEKDAY_OT_START_MIN = 18 * 60; // 18:00 = 1080
 const SAT_END_MIN = 12 * 60; // 12:00 = 720
-const SAT_OT_START_MIN = 12 * 60 + 30; // 12:30 = 750
+const SAT_OT_START_MIN = 13 * 60 + 30; // 13:30 = 810 (lunch break 12:00-13:30)
 
 function overlapMinutes(aStart: number, aEnd: number, bStart: number, bEnd: number): number {
   const start = Math.max(aStart, bStart);
