@@ -1,0 +1,611 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>คู่มือการใช้งานระบบลงเวลาอัจฉริยะ (Employee Platform) — สำหรับพนักงาน (STAFF) และฝ่ายบุคคล (MANAGER)</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    :root {
+      --background: #f8fafc;
+      --card: #ffffff;
+      --foreground: #0f172a;
+      --muted-foreground: #64748b;
+      --border: #e2e8f0;
+      --primary: #1677ff;
+      --primary-foreground: #ffffff;
+    }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans Thai", Roboto, sans-serif;
+    }
+    .callout-pin {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 22px;
+      height: 22px;
+      border-radius: 9999px;
+      background: #ef4444;
+      color: #ffffff;
+      font-size: 12px;
+      font-weight: 700;
+      flex-shrink: 0;
+      box-shadow: 0 2px 6px rgba(239, 68, 68, 0.4);
+    }
+    .phone-mock {
+      width: 248px;
+      border-radius: 28px;
+      border: 6px solid #1e293b;
+      overflow: hidden;
+      flex-shrink: 0;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.14);
+    }
+    .desktop-mock {
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      overflow: hidden;
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.08);
+    }
+    @media print {
+      .no-print { display: none !important; }
+      body { background: #ffffff !important; color: #0f172a !important; padding: 0 !important; }
+      .page-break { page-break-before: always; }
+      .avoid-break { break-inside: avoid; }
+    }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased p-4 sm:p-8">
+  <div class="max-w-5xl mx-auto space-y-8">
+
+    <!-- Sticky Action Toolbar (Hidden in Print) -->
+    <div class="no-print sticky top-2 z-20 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--border)] bg-[var(--card)]/95 px-4 py-2.5 shadow-sm backdrop-blur">
+      <div class="flex flex-wrap items-center gap-1.5">
+        <button onclick="filterSection('all')" id="tab-all" class="sec-btn rounded-lg px-3 py-1.5 text-xs font-semibold bg-[var(--primary)] text-[var(--primary-foreground)]">คู่มือฉบับเต็ม (ทั้งหมด)</button>
+        <button onclick="filterSection('staff')" id="tab-staff" class="sec-btn rounded-lg px-3 py-1.5 text-xs font-medium border border-[var(--border)] bg-[var(--background)]">ส่วนที่ 1: พนักงาน (STAFF)</button>
+        <button onclick="filterSection('hr')" id="tab-hr" class="sec-btn rounded-lg px-3 py-1.5 text-xs font-medium border border-[var(--border)] bg-[var(--background)]">ส่วนที่ 2: ฝ่ายบุคคล HR (MANAGER)</button>
+      </div>
+      <button onclick="window.print()" class="rounded-lg bg-emerald-600 hover:bg-emerald-700 px-3.5 py-1.5 text-xs font-semibold text-white transition">
+        🖨️ พิมพ์ / บันทึกเป็น PDF
+      </button>
+    </div>
+
+    <!-- Cover Header -->
+    <header class="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-6 sm:p-8 space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <span class="inline-flex items-center gap-2 rounded-full bg-[var(--primary)]/15 px-3 py-1 text-xs font-semibold text-[var(--primary)]">
+          📘 คู่มือการใช้งานอย่างเป็นทางการ (Official User Handbook)
+        </span>
+        <span class="text-xs text-[var(--muted-foreground)]">เวอร์ชัน 2.0 • Asia Thai Shipping Service</span>
+      </div>
+      <div>
+        <h1 class="text-2xl sm:text-3xl font-bold tracking-tight">
+          คู่มือการใช้งานระบบลงเวลาและการลางาน (Employee Platform PWA)
+        </h1>
+        <p class="mt-2 text-sm text-[var(--muted-foreground)] leading-relaxed">
+          เอกสารฉบับนี้จัดทำขึ้นสำหรับ <strong class="text-[var(--foreground)]">พนักงานทุกคน (Role: STAFF)</strong> เพื่อใช้ลงเวลาเข้า-ออกงานและยื่นใบลาบนโทรศัพท์มือถือ
+          และสำหรับ <strong class="text-[var(--foreground)]">ฝ่ายบุคคล / HR (Role: MANAGER)</strong> เพื่อตรวจสอบเวลาทำงาน อนุมัติใบลา จัดสรรโควตา ตัดรอบวันที่ 25 และส่งออกไฟล์ Excel สำหรับทำเงินเดือน
+        </p>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2 text-xs">
+        <div class="rounded-xl border border-[var(--border)] bg-[var(--background)] p-3">
+          <div class="text-[var(--muted-foreground)]">URL เข้าใช้งานระบบ</div>
+          <div class="mt-1 font-mono font-semibold text-[var(--primary)]">https://hr.asiathaishippingservice.com</div>
+        </div>
+        <div class="rounded-xl border border-[var(--border)] bg-[var(--background)] p-3">
+          <div class="text-[var(--muted-foreground)]">สาขาที่รองรับอัตโนมัติ (3 สาขา)</div>
+          <div class="mt-1 font-semibold">หนองคาย • นครพนม • แหลมฉบัง</div>
+        </div>
+        <div class="rounded-xl border border-[var(--border)] bg-[var(--background)] p-3">
+          <div class="text-[var(--muted-foreground)]">รอบตัดเงินเดือน HR</div>
+          <div class="mt-1 font-semibold">วันที่ 26 เดือนก่อน – วันที่ 25 ของเดือน</div>
+        </div>
+      </div>
+    </header>
+
+    <!-- =================================================================== -->
+    <!-- PART 1: STAFF MANUAL -->
+    <!-- =================================================================== -->
+    <section id="section-staff" class="space-y-6">
+      <div class="flex items-center gap-3 border-b border-[var(--border)] pb-3">
+        <span class="rounded-xl bg-[var(--primary)] px-3 py-1 text-xs font-bold text-[var(--primary-foreground)]">ส่วนที่ 1</span>
+        <div>
+          <h2 class="text-xl font-bold">คู่มือสำหรับพนักงาน (Role: STAFF)</h2>
+          <p class="text-xs text-[var(--muted-foreground)]">การใช้งานบนโทรศัพท์มือถือ Android และ iPhone — ออกแบบให้กดปุ่มหลักเพียงปุ่มเดียว</p>
+        </div>
+      </div>
+
+      <!-- 1.1 LINE Warning + PWA Installation -->
+      <div class="avoid-break rounded-2xl border border-[var(--border)] bg-[var(--card)] p-5 sm:p-6 space-y-5">
+        <h3 class="text-base font-bold">1.1 การเปิดใช้งานครั้งแรกและการติดตั้งแอปลงหน้าจอโฮม (PWA)</h3>
+
+        <!-- Crucial LINE warning -->
+        <div class="rounded-xl border border-amber-400/60 bg-amber-500/10 p-3.5 text-xs leading-relaxed">
+          <strong class="text-amber-600 dark:text-amber-300">⚠️ ข้อสำคัญมาก — อย่าเปิดใช้งานค้างไว้ในแอป LINE:</strong>
+          หากได้รับลิงก์ทาง LINE ให้กดปุ่มเมนูมุมขวาล่างแล้วเลือก <strong>"เปิดด้วยเบราว์เซอร์ (Chrome / Safari)"</strong> ก่อนเสมอ
+          เพราะหน้าต่างในแอป LINE อาจบล็อกกล้องและพิกัด GPS และไม่สามารถติดตั้งแอปลงหน้าจอโฮมได้
+        </div>
+
+        <!-- Visual Comparison: Android vs iOS -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <!-- Android Illustration -->
+          <div class="rounded-xl border border-[var(--border)] bg-[var(--background)] p-4 space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="font-bold text-sm">📱 สำหรับ Android (ใช้ Google Chrome)</span>
+              <span class="rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-xs font-semibold text-emerald-600 dark:text-emerald-400">ติดตั้งใน 2 แตะ</span>
+            </div>
+            <div class="rounded-xl border border-[var(--border)] bg-[var(--card)] p-3 space-y-2 text-xs">
+              <div class="flex items-center justify-between rounded-lg bg-blue-500/10 border border-blue-500/30 px-2.5 py-2">
+                <span>ติดตั้งแอปลงหน้าจอหลัก เพื่อเข้าลงเวลาได้ทันที</span>
+                <span class="rounded-md bg-[var(--primary)] px-2.5 py-1 text-white font-semibold">ติดตั้ง</span>
+              </div>
+              <div class="text-[var(--muted-foreground)]">หรือแตะปุ่มจุด 3 จุด (⋮) มุมขวาบนของ Chrome → เลือก <strong>"ติดตั้งแอป (Install app)"</strong></div>
+            </div>
+            <ol class="space-y-1.5 text-xs list-decimal pl-4 text-[var(--muted-foreground)]">
+              <li>เปิด Chrome แล้วเข้า <span class="font-mono text-[var(--foreground)]">hr.asiathaishippingservice.com</span></li>
+              <li>แตะปุ่ม <strong class="text-[var(--foreground)]">"ติดตั้ง"</strong> บนแถบสีฟ้าด้านบน แล้วกดยืนยัน</li>
+              <li>ไอคอน <strong class="text-[var(--foreground)]">Attendance</strong> จะปรากฏบนหน้าจอโฮมเหมือนแอปทั่วไป</li>
+            </ol>
+          </div>
+
+          <!-- iOS Illustration -->
+          <div class="rounded-xl border border-[var(--border)] bg-[var(--background)] p-4 space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="font-bold text-sm">🍎 สำหรับ iPhone (ใช้ Safari เท่านั้น)</span>
+              <span class="rounded-full bg-blue-500/15 px-2.5 py-0.5 text-xs font-semibold text-[var(--primary)]">3 ขั้นตอน</span>
+            </div>
+            <div class="rounded-xl border border-[var(--border)] bg-[var(--card)] p-3 space-y-2 text-xs">
+              <div class="flex items-center justify-around py-1 text-center">
+                <div class="space-y-1">
+                  <div class="mx-auto w-8 h-8 rounded-lg bg-blue-500/15 text-[var(--primary)] flex items-center justify-center font-bold">⬆</div>
+                  <div>1. กดแชร์</div>
+                </div>
+                <span class="text-[var(--muted-foreground)]">→</span>
+                <div class="space-y-1">
+                  <div class="mx-auto w-8 h-8 rounded-lg bg-blue-500/15 text-[var(--primary)] flex items-center justify-center font-bold">＋</div>
+                  <div>2. เพิ่มหน้าจอโฮม</div>
+                </div>
+                <span class="text-[var(--muted-foreground)]">→</span>
+                <div class="space-y-1">
+                  <div class="mx-auto w-8 h-8 rounded-lg bg-emerald-500/15 text-emerald-600 flex items-center justify-center font-bold">✓</div>
+                  <div>3. กด "เพิ่ม"</div>
+                </div>
+              </div>
+            </div>
+            <ol class="space-y-1.5 text-xs list-decimal pl-4 text-[var(--muted-foreground)]">
+              <li>เปิด Safari แล้วเข้า <span class="font-mono text-[var(--foreground)]">hr.asiathaishippingservice.com</span></li>
+              <li>แตะไอคอน <strong class="text-[var(--foreground)]">แชร์ (สี่เหลี่ยมมีลูกศรชี้ขึ้น)</strong> ด้านล่างจอ</li>
+              <li>เลือก <strong class="text-[var(--foreground)]">"เพิ่มไปยังหน้าจอโฮม (Add to Home Screen)"</strong> → แตะ <strong class="text-[var(--foreground)]">"เพิ่ม"</strong></li>
+            </ol>
+          </div>
+        </div>
+      </div>
+
+      <!-- 1.2 Login & Persistent 30-day Session -->
+      <div class="avoid-break rounded-2xl border border-[var(--border)] bg-[var(--card)] p-5 sm:p-6 space-y-3">
+        <h3 class="text-base font-bold">1.2 การเข้าสู่ระบบครั้งแรก (จดจำอุปกรณ์อัตโนมัติ 30 วัน)</h3>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
+          <div class="rounded-xl border border-[var(--border)] bg-[var(--background)] p-3.5 space-y-1">
+            <div class="font-bold text-[var(--primary)]">ขั้นที่ 1: กรอก Username &amp; Password</div>
+            <p class="text-[var(--muted-foreground)]">ใช้ชื่อผู้ใช้และรหัสผ่านที่ได้รับจากฝ่ายบุคคล/แอดมิน (ช่อง "จดจำการเข้าสู่ระบบ" ถูกติ๊กไว้ให้แล้ว)</p>
+          </div>
+          <div class="rounded-xl border border-[var(--border)] bg-[var(--background)] p-3.5 space-y-1">
+            <div class="font-bold text-[var(--primary)]">ขั้นที่ 2: เข้าหน้าลงเวลาอัตโนมัติ</div>
+            <p class="text-[var(--muted-foreground)]">เมื่อเข้าสู่ระบบบนโทรศัพท์ ระบบจะพาไปหน้าลงเวลามือถือ (<span class="font-mono">/m/attendance</span>) โดยอัตโนมัติ</p>
+          </div>
+          <div class="rounded-xl border border-[var(--border)] bg-[var(--background)] p-3.5 space-y-1">
+            <div class="font-bold text-emerald-600 dark:text-emerald-400">ขั้นที่ 3: ไม่ต้องล็อกอินซ้ำ</div>
+            <p class="text-[var(--muted-foreground)]">ครั้งถัดไปแค่กดไอคอนแอปบนหน้าจอโฮม ก็พร้อมลงเวลาได้ทันที ระบบจำอุปกรณ์ได้นานสูงสุด 30 วัน</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- 1.3 Illustrated 3-Step Check-in / Check-out Flow -->
+      <div class="avoid-break rounded-2xl border border-[var(--border)] bg-[var(--card)] p-5 sm:p-6 space-y-5">
+        <div>
+          <h3 class="text-base font-bold">1.3 ขั้นตอนลงเวลาเข้างาน และ ออกงาน (ภาพประกอบหน้าจอจริง)</h3>
+          <p class="text-xs text-[var(--muted-foreground)] mt-1">
+            พนักงาน<strong>ไม่ต้องเลือกสาขา</strong> <strong>ไม่ต้องกรอกเวลา</strong> และ<strong>ไม่ต้องพิมพ์พิกัด</strong> ระบบตรวจสอบให้อัตโนมัติทั้ง 3 สาขา
+          </p>
+        </div>
+
+        <!-- 3 Phone Mockups Side by Side -->
+        <div class="flex flex-wrap justify-center gap-5 py-2">
+          <!-- Phone 1: Check-in -->
+          <div class="flex flex-col items-center gap-2">
+            <div class="phone-mock bg-[var(--background)]">
+              <div class="px-3 py-2 bg-[var(--card)] border-b border-[var(--border)] flex items-center justify-between text-xs">
+                <div class="flex items-center gap-1.5">
+                  <span class="w-6 h-6 rounded-full bg-[var(--primary)] text-white flex items-center justify-center text-[10px] font-bold">AN</span>
+                  <span class="font-semibold">ภัทราพร</span>
+                </div>
+                <span class="callout-pin">1</span>
+              </div>
+              <div class="p-3 space-y-4">
+                <div class="rounded-xl border border-[var(--border)] bg-[var(--card)] p-3 text-center">
+                  <div class="text-[11px] text-[var(--muted-foreground)]">พุธ 16 ธ.ค. 2569</div>
+                  <div class="text-2xl font-bold tabular-nums">08:25</div>
+                  <span class="inline-block mt-1 rounded-full bg-slate-500/15 px-2 py-0.5 text-[10px]">ยังไม่ลงเวลาเข้างาน</span>
+                </div>
+                <div class="flex flex-col items-center py-3 gap-2">
+                  <div class="relative">
+                    <div class="w-28 h-28 rounded-full bg-gradient-to-br from-blue-600 to-emerald-500 text-white flex flex-col items-center justify-center shadow-lg">
+                      <span class="text-xl">📷</span>
+                      <span class="text-xs font-bold mt-1">ลงเวลาเข้างาน</span>
+                    </div>
+                    <span class="callout-pin absolute -top-1 -right-1">2</span>
+                  </div>
+                  <div class="text-[10px] text-center text-[var(--muted-foreground)]">แตะครั้งเดียว • ตรวจพิกัดและเปิดกล้องอัตโนมัติ</div>
+                </div>
+              </div>
+              <div class="grid grid-cols-3 border-t border-[var(--border)] bg-[var(--card)] py-2 text-center text-[10px]">
+                <span class="font-bold text-[var(--primary)]">ลงเวลา</span>
+                <span class="text-[var(--muted-foreground)]">ประวัติ</span>
+                <span class="text-[var(--muted-foreground)]">บัญชี</span>
+              </div>
+            </div>
+            <div class="text-xs font-semibold">ขั้นตอนที่ 1: แตะปุ่มลงเวลา</div>
+          </div>
+
+          <!-- Phone 2: Live Camera + GPS -->
+          <div class="flex flex-col items-center gap-2">
+            <div class="phone-mock bg-slate-900 text-white">
+              <div class="p-3 space-y-3">
+                <div class="flex items-center justify-center gap-1.5 rounded-full bg-black/60 border border-emerald-400/50 px-2.5 py-1 text-[10px]">
+                  <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+                  <span>ตรวจพบพิกัดแล้ว (±18 ม.)</span>
+                  <span class="callout-pin" style="width:18px;height:18px;font-size:10px;">3</span>
+                </div>
+                <div class="mx-auto w-36 h-44 rounded-2xl border-2 border-white/75 bg-slate-800 flex flex-col items-center justify-center gap-1">
+                  <span class="text-4xl">🙂</span>
+                  <span class="text-[10px] text-white/75">จัดใบหน้าในกรอบ</span>
+                </div>
+                <div class="relative">
+                  <div class="w-full rounded-xl bg-emerald-500 py-2.5 text-center text-xs font-bold text-white shadow">
+                    📷 ถ่ายรูปและบันทึกเวลา
+                  </div>
+                  <span class="callout-pin absolute -top-2 -right-1">4</span>
+                </div>
+                <div class="text-center text-[10px] text-white/60">ยกเลิก</div>
+              </div>
+            </div>
+            <div class="text-xs font-semibold">ขั้นตอนที่ 2: ถ่ายรูปยืนยันตัวตน</div>
+          </div>
+
+          <!-- Phone 3: Success + Ready for Check-out -->
+          <div class="flex flex-col items-center gap-2">
+            <div class="phone-mock bg-[var(--background)]">
+              <div class="px-3 py-2 bg-[var(--card)] border-b border-[var(--border)] flex items-center justify-between text-xs">
+                <span class="font-semibold">ภัทราพร</span>
+                <span class="rounded-full bg-emerald-500/15 text-emerald-600 px-2 py-0.5 text-[10px] font-semibold">✓ เข้างานแล้ว</span>
+              </div>
+              <div class="p-3 space-y-3">
+                <div class="rounded-xl border border-emerald-500/40 bg-[var(--card)] p-2.5 text-center space-y-1.5 relative">
+                  <span class="callout-pin absolute -top-2 -right-1">5</span>
+                  <div class="text-xs font-bold text-emerald-600">✓ ลงเวลาเข้างานสำเร็จ</div>
+                  <div class="mx-auto w-16 h-16 rounded-lg bg-slate-200 dark:bg-slate-800 flex items-center justify-center text-2xl">🙂</div>
+                  <div class="text-xs font-semibold text-[var(--primary)]">📍 สาขานครพนม</div>
+                  <div class="text-[10px] text-[var(--muted-foreground)]">08:26:12 • 16 ธ.ค. 2569</div>
+                </div>
+                <div class="rounded-xl bg-gradient-to-r from-amber-500 to-orange-600 py-2 text-center text-xs font-bold text-white">
+                  ตอนเย็นกดปุ่มสีส้ม: ลงเวลาออกงาน
+                </div>
+              </div>
+              <div class="grid grid-cols-3 border-t border-[var(--border)] bg-[var(--card)] py-2 text-center text-[10px]">
+                <span class="font-bold text-[var(--primary)]">ลงเวลา</span>
+                <span class="text-[var(--muted-foreground)]">ประวัติ</span>
+                <span class="text-[var(--muted-foreground)]">บัญชี</span>
+              </div>
+            </div>
+            <div class="text-xs font-semibold">ขั้นตอนที่ 3: ยืนยันสำเร็จพร้อมรูป</div>
+          </div>
+        </div>
+
+        <!-- Numbered Legend -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs pt-2 border-t border-[var(--border)]">
+          <div class="flex items-start gap-2"><span class="callout-pin">1</span><span><strong>แถบด้านบน:</strong> แสดงชื่อพนักงาน และปุ่มสลับภาษา ไทย/อังกฤษ (TH/EN)</span></div>
+          <div class="flex items-start gap-2"><span class="callout-pin">2</span><span><strong>ปุ่มหลักปุ่มเดียว:</strong> เช้าจะเป็นปุ่มสีน้ำเงิน-เขียว <em>"ลงเวลาเข้างาน"</em> / เย็นจะเปลี่ยนเป็นปุ่มสีส้ม <em>"ลงเวลาออกงาน"</em> อัตโนมัติ</span></div>
+          <div class="flex items-start gap-2"><span class="callout-pin">3</span><span><strong>ตรวจสอบ GPS อัตโนมัติ:</strong> หากมีป๊อปอัปขอสิทธิ์ตำแหน่ง (Location) และกล้อง (Camera) ให้กด <strong>"อนุญาต (Allow)"</strong></span></div>
+          <div class="flex items-start gap-2"><span class="callout-pin">4</span><span><strong>กดถ่ายรูปและบันทึกเวลา:</strong> ระบบจะย่อภาพ ตรวจสอบพื้นที่สำนักงาน และบันทึกเวลาเซิร์ฟเวอร์ทันที</span></div>
+          <div class="flex items-start gap-2 sm:col-span-2"><span class="callout-pin">5</span><span><strong>แสดงผลสำเร็จพร้อมรูปถ่ายและชื่อสาขา:</strong> พนักงานจะเห็นรูปที่เพิ่งถ่ายพร้อมชื่อสาขาที่ระบบตรวจพบทันที และสามารถย้อนดูได้ทุกเมื่อในแท็บ <strong>"ประวัติ"</strong></span></div>
+        </div>
+      </div>
+
+      <!-- 1.4 Staff Schedule & Troubleshooting -->
+      <div class="avoid-break grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div class="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-5 space-y-3">
+          <h3 class="text-sm font-bold">1.4 ตารางเวลาทำงานและกติกาที่พนักงานควรทราบ</h3>
+          <table class="w-full text-xs border-collapse">
+            <thead>
+              <tr class="border-b border-[var(--border)] text-left text-[var(--muted-foreground)]">
+                <th class="py-1.5">วันทำงาน</th>
+                <th class="py-1.5">เวลาปกติ</th>
+                <th class="py-1.5">เริ่มคิด OT</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[var(--border)]">
+              <tr>
+                <td class="py-2 font-semibold">จันทร์ – ศุกร์</td>
+                <td class="py-2">08:30 – 17:30<br/><span class="text-[var(--muted-foreground)]">(พักเที่ยง 12:00–13:30)</span></td>
+                <td class="py-2 font-semibold text-purple-600 dark:text-purple-400">18:00 เป็นต้นไป<br/><span class="font-normal text-[var(--muted-foreground)]">(พักก่อน OT 30 นาที)</span></td>
+              </tr>
+              <tr>
+                <td class="py-2 font-semibold">เสาร์ (ครึ่งวัน)</td>
+                <td class="py-2">08:30 – 12:00</td>
+                <td class="py-2 font-semibold text-purple-600 dark:text-purple-400">12:30 เป็นต้นไป<br/><span class="font-normal text-[var(--muted-foreground)]">(พักก่อน OT 30 นาที)</span></td>
+              </tr>
+              <tr>
+                <td class="py-2 font-semibold">อาทิตย์</td>
+                <td class="py-2 text-[var(--muted-foreground)]">วันหยุดประจำสัปดาห์</td>
+                <td class="py-2">คิดเป็น OT วันหยุด</td>
+              </tr>
+            </tbody>
+          </table>
+          <p class="text-xs text-[var(--muted-foreground)]">* เวลามาสายคิดเป็น <strong>นาที</strong> หลัง 08:30 น. ยึดตามเวลาของเครื่องเซิร์ฟเวอร์เป็นหลัก</p>
+        </div>
+
+        <div class="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-5 space-y-2.5 text-xs">
+          <h3 class="text-sm font-bold">1.5 การแก้ไขปัญหาที่พบบ่อย (FAQ)</h3>
+          <div class="rounded-lg border border-red-500/30 bg-red-500/5 p-2.5">
+            <div class="font-bold text-red-600 dark:text-red-400">ขึ้นข้อความ "คุณอยู่นอกพื้นที่ลงเวลาของบริษัท"</div>
+            <p class="mt-0.5 text-[var(--muted-foreground)]">ต้องอยู่ในรัศมีสำนักงาน (หนองคาย / นครพนม / แหลมฉบัง) หากอยู่ในสำนักงานแล้วยังขึ้น ให้เดินใกล้หน้าต่าง/ที่โล่งแล้วกด "ลองอีกครั้ง"</p>
+          </div>
+          <div class="rounded-lg border border-[var(--border)] bg-[var(--background)] p-2.5">
+            <div class="font-bold">เผลอกด "ไม่อนุญาต" กล้องหรือ GPS</div>
+            <p class="mt-0.5 text-[var(--muted-foreground)]">แตะไอคอนรูปกุญแจ/ตั้งค่าข้างแถบชื่อเว็บด้านบน → เปิดอนุญาต <strong>ตำแหน่ง (Location)</strong> และ <strong>กล้อง (Camera)</strong> แล้วรีเฟรชหน้า</p>
+          </div>
+          <div class="rounded-lg border border-[var(--border)] bg-[var(--background)] p-2.5">
+            <div class="font-bold">อินเทอร์เน็ตหลุดขณะกดลงเวลา</div>
+            <p class="mt-0.5 text-[var(--muted-foreground)]">ระบบจะไม่บันทึกแบบออฟไลน์ กรุณาเชื่อมต่ออินเทอร์เน็ตแล้วกดลองใหม่ (ระบบป้องกันการลงเวลาซ้ำให้โดยอัตโนมัติ)</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- 1.6 Mobile Leave Management (STAFF) -->
+      <div class="avoid-break rounded-2xl border border-[var(--border)] bg-[var(--card)] p-5 sm:p-6 space-y-4">
+        <h3 class="text-base font-bold">1.6 การยื่นใบลาและตรวจสอบวันลาคงเหลือบนมือถือ (แท็บ "ลางาน")</h3>
+        <p class="text-xs text-[var(--muted-foreground)] leading-relaxed">
+          พนักงานสามารถยื่นใบลาได้จากแท็บที่ 2 <strong class="text-[var(--foreground)]">"ลางาน" (/m/leave)</strong> บนแถบด้านล่างของแอปมือถือ โดยไม่ต้องเขียนใบลากระดาษ:
+        </p>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+          <div class="rounded-xl border border-[var(--border)] bg-[var(--background)] p-3.5 space-y-1">
+            <div class="font-bold text-[var(--primary)]">1. ดูวันลาคงเหลือทันที</div>
+            <p class="text-[var(--muted-foreground)]">แถบการ์ดด้านบนแสดงจำนวนวันลาคงเหลือ/สิทธิ์ทั้งหมด และยอดที่รออนุมัติแยกตามประเภท (ลาป่วย, ลากิจ, ลาพักร้อน)</p>
+          </div>
+          <div class="rounded-xl border border-[var(--border)] bg-[var(--background)] p-3.5 space-y-1">
+            <div class="font-bold text-[var(--primary)]">2. กด "+ ยื่นใบลา" พร้อมคำนวณวันลาสด</div>
+            <p class="text-[var(--muted-foreground)]">เลือกประเภทลา + รูปแบบ (เต็มวัน / ครึ่งวันเช้า-บ่าย / รายชั่วโมง) ระบบจะคำนวณวันลาสุทธิให้อัตโนมัติ (<strong>วันเสาร์หัก 0.5 วัน</strong>, ไม่นับวันอาทิตย์และวันหยุดบริษัท) พร้อมแนบไฟล์ใบรับรองแพทย์ (PDF/รูปภาพ) ได้ทันที</p>
+          </div>
+          <div class="rounded-xl border border-[var(--border)] bg-[var(--background)] p-3.5 space-y-1">
+            <div class="font-bold text-emerald-600 dark:text-emerald-400">3. ติดตามสถานะและยกเลิกใบลา</div>
+            <p class="text-[var(--muted-foreground)]">รับแจ้งเตือนเมื่อ HR อนุมัติหรือปฏิเสธ สามารถยกเลิกใบลาเองได้หากยังรออนุมัติ หรือก่อนถึงวันเริ่มลา (ระบบคืนโควตาอัตโนมัติ)</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- PART 2: HR / MANAGER MANUAL -->
+    <!-- =================================================================== -->
+    <section id="section-hr" class="page-break space-y-6 pt-4">
+      <div class="flex items-center gap-3 border-b border-[var(--border)] pb-3">
+        <span class="rounded-xl bg-emerald-600 px-3 py-1 text-xs font-bold text-white">ส่วนที่ 2</span>
+        <div>
+          <h2 class="text-xl font-bold">คู่มือสำหรับฝ่ายบุคคล / HR (Role: MANAGER)</h2>
+          <p class="text-xs text-[var(--muted-foreground)]">การตรวจสอบเวลาทำงาน รูปถ่ายหลักฐาน รายงานรายบุคคลรอบตัดวันที่ 25 และการ Export Excel ทำเงินเดือน</p>
+        </div>
+      </div>
+
+      <!-- 2.1 HR Role & Navigation Overview -->
+      <div class="avoid-break rounded-2xl border border-[var(--border)] bg-[var(--card)] p-5 sm:p-6 space-y-4">
+        <h3 class="text-base font-bold">2.1 สิทธิ์การใช้งานของฝ่ายบุคคล (Role: MANAGER) และหมวดเมนู "เวลาทำงานและการลา"</h3>
+        <p class="text-xs text-[var(--muted-foreground)] leading-relaxed">
+          บัญชีที่มีบทบาท <strong class="text-[var(--foreground)]">MANAGER</strong> ได้รับสิทธิ์จัดการเวลาทำงานและใบลาทุกแผนก (<span class="font-mono">attendance.manage</span>, <span class="font-mono">leave.view.all</span>, <span class="font-mono">leave.approve</span>, <span class="font-mono">leave.balance.manage</span>, <span class="font-mono">leave.policy.manage</span>)
+          โดยเมนูถูกแยกออกเป็นหมวด <strong class="text-[var(--foreground)]">เวลาทำงานและการลา (Time &amp; Leave)</strong> อย่างชัดเจน:
+        </p>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+          <div class="rounded-xl border border-[var(--border)] bg-[var(--background)] p-3.5 space-y-1">
+            <div class="font-bold text-[var(--primary)]">📱 ลงเวลา / ยื่นลา (มือถือ)</div>
+            <div class="font-mono text-[11px] text-[var(--muted-foreground)]">/m/attendance</div>
+            <p class="text-[var(--muted-foreground)]">สำหรับกดลงเวลาหรือยื่นใบลาของตนเองจากคอมพิวเตอร์/มือถือได้ในคลิกเดียว</p>
+          </div>
+          <div class="rounded-xl border border-[var(--border)] bg-[var(--background)] p-3.5 space-y-1">
+            <div class="font-bold text-[var(--primary)]">🕒 ประวัติลงเวลาพนักงาน</div>
+            <div class="font-mono text-[11px] text-[var(--muted-foreground)]">/operations/attendance</div>
+            <p class="text-[var(--muted-foreground)]">ตรวจเวลาเข้า-ออกทุกคน, ดูรูปหลักฐาน, ดูรายงานรายบุคคลรอบ 26–25 (พร้อมแท็กวันลาที่อนุมัติแล้ว) และ Export Excel</p>
+          </div>
+          <div class="rounded-xl border border-[var(--border)] bg-[var(--background)] p-3.5 space-y-1">
+            <div class="font-bold text-[var(--primary)]">📝 การลางานและอนุมัติใบลา</div>
+            <div class="font-mono text-[11px] text-[var(--muted-foreground)]">/operations/leaves</div>
+            <p class="text-[var(--muted-foreground)]">คิวอนุมัติ, ตารางทีมลา, จัดสรรโควตาประจำปี, รายงานวันลา &amp; Payroll Master, และตั้งค่ากติกา/วันหยุดบริษัท</p>
+          </div>
+          <div class="rounded-xl border border-[var(--border)] bg-[var(--background)] p-3.5 space-y-1">
+            <div class="font-bold text-[var(--primary)]">📍 สาขาและพื้นที่ลงเวลา</div>
+            <div class="font-mono text-[11px] text-[var(--muted-foreground)]">/operations/sites</div>
+            <p class="text-[var(--muted-foreground)]">เพิ่มสาขาใหม่ (เช่น กรุงเทพฯ), แก้ไขพิกัด Lat/Lng, ปรับรัศมี และเปิด/ปิดสาขาได้ทันที</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- 2.2 Illustrated Desktop Screen: All Records & Evidence -->
+      <div class="avoid-break rounded-2xl border border-[var(--border)] bg-[var(--card)] p-5 sm:p-6 space-y-4">
+        <h3 class="text-base font-bold">2.2 การตรวจสอบประวัติลงเวลาและรูปถ่ายหลักฐาน (แท็บ "รายการลงเวลาทั้งหมด")</h3>
+
+        <!-- Desktop Mockup -->
+        <div class="desktop-mock bg-[var(--background)]">
+          <div class="flex flex-wrap items-center justify-between gap-2 bg-[var(--card)] border-b border-[var(--border)] px-4 py-3">
+            <div>
+              <div class="text-sm font-bold">ประวัติลงเวลาพนักงานทั้งหมด</div>
+              <div class="text-[11px] text-[var(--muted-foreground)]">รอบตัด HR ทุกวันที่ 25 (26 เดือนก่อน – 25 เดือนที่เลือก)</div>
+            </div>
+            <div class="flex items-center gap-2 text-xs">
+              <span class="inline-flex items-center gap-1 rounded-lg bg-[var(--primary)] px-3 py-1.5 font-semibold text-white">⬇ Export Excel (HR 2 ชีต)</span>
+              <span class="callout-pin">3</span>
+            </div>
+          </div>
+          <div class="px-4 pt-2.5 flex items-center gap-4 border-b border-[var(--border)] bg-[var(--card)] text-xs">
+            <span class="border-b-2 border-[var(--primary)] pb-2 font-semibold text-[var(--primary)]">รายการลงเวลาทั้งหมด</span>
+            <span class="pb-2 text-[var(--muted-foreground)] flex items-center gap-1">👤 รายงานรายบุคคล (รอบ 26–25) <span class="callout-pin" style="width:18px;height:18px;font-size:10px;">4</span></span>
+          </div>
+          <div class="p-3.5 space-y-3 text-xs">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="rounded-md border border-[var(--border)] bg-[var(--card)] px-2.5 py-1 text-[var(--muted-foreground)]">🔍 ค้นหาชื่อ...</span>
+              <span class="rounded-md border border-[var(--border)] bg-[var(--card)] px-2.5 py-1">ทุกสาขา ▾</span>
+              <span class="rounded-md border border-[var(--primary)] bg-[var(--card)] px-2.5 py-1 font-medium">📅 รอบเดือน HR (ตัด 25)</span>
+              <span class="rounded-md border border-[var(--border)] bg-[var(--card)] px-2.5 py-1 font-mono text-[11px]">2026-11-26 → 2026-12-25</span>
+              <span class="callout-pin">1</span>
+            </div>
+            <div class="overflow-x-auto rounded-lg border border-[var(--border)] bg-[var(--card)]">
+              <table class="w-full text-left text-xs">
+                <thead class="border-b border-[var(--border)] bg-[var(--background)] text-[var(--muted-foreground)]">
+                  <tr>
+                    <th class="px-3 py-2">วันที่</th>
+                    <th class="px-3 py-2">พนักงาน</th>
+                    <th class="px-3 py-2">เข้างาน (รูป + สาขา)</th>
+                    <th class="px-3 py-2">ออกงาน</th>
+                    <th class="px-3 py-2">มาสาย</th>
+                    <th class="px-3 py-2">OT</th>
+                    <th class="px-3 py-2">จัดการ</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-[var(--border)]">
+                  <tr>
+                    <td class="px-3 py-2 font-mono">2026-12-16</td>
+                    <td class="px-3 py-2 font-medium text-[var(--primary)] underline">ภัทราพร บำรุงเอื้อ</td>
+                    <td class="px-3 py-2">🖼️ 08:29 <span class="rounded bg-blue-500/15 px-1.5 py-0.5 text-[10px] text-[var(--primary)]">สาขานครพนม</span></td>
+                    <td class="px-3 py-2">🖼️ 19:30 <span class="rounded bg-cyan-500/15 px-1.5 py-0.5 text-[10px]">สาขานครพนม</span></td>
+                    <td class="px-3 py-2"><span class="rounded bg-slate-500/15 px-1.5 py-0.5">0</span></td>
+                    <td class="px-3 py-2"><span class="rounded bg-purple-500/15 text-purple-600 dark:text-purple-400 px-1.5 py-0.5 font-semibold">1.5 ชม.</span></td>
+                    <td class="px-3 py-2 flex items-center gap-1"><span class="rounded border border-[var(--border)] px-2 py-0.5">👁 ดูหลักฐาน</span> <span class="callout-pin" style="width:18px;height:18px;font-size:10px;">2</span></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+          <div class="flex items-start gap-2"><span class="callout-pin">1</span><span><strong>ตัวกรองรอบเดือน HR:</strong> เมื่อเลือกเดือน ระบบตั้งช่วงวันที่ <code>26 เดือนก่อน – 25 เดือนที่เลือก</code> ให้ทันที (หรือปรับช่วงเองได้)</span></div>
+          <div class="flex items-start gap-2"><span class="callout-pin">2</span><span><strong>ดูรูปหลักฐาน &amp; GPS:</strong> คลิกที่รูปย่อหรือปุ่ม <em>"ดูหลักฐาน"</em> เพื่อเปิดดูรูป WebP เต็มจอ พร้อมเวลาเซิร์ฟเวอร์ พิกัด และระยะห่างจากสำนักงาน (หากมีธงเตือนสีเหลือง <code>GPS</code> แปลว่าความคลาดเคลื่อนสูงกว่า 80 ม.)</span></div>
+          <div class="flex items-start gap-2"><span class="callout-pin">3</span><span><strong>Export Excel (HR 2 ชีต):</strong> ส่งออกไฟล์ <code>.xlsx</code> รวมทุกคนในช่วงที่เลือก แยกเป็นชีต <strong>Daily_Log</strong> (รายวัน) และ <strong>Monthly_Summary</strong> (สรุปรายคนทำเงินเดือน)</span></div>
+          <div class="flex items-start gap-2"><span class="callout-pin">4</span><span><strong>คลิกชื่อพนักงาน หรือสลับแท็บ:</strong> เพื่อเปิดดูรายงานรายบุคคลครบทุกวันในรอบ 26–25</span></div>
+        </div>
+      </div>
+
+      <!-- 2.3 Illustrated Individual Report (26-25 Payroll Cycle) -->
+      <div class="avoid-break rounded-2xl border border-[var(--border)] bg-[var(--card)] p-5 sm:p-6 space-y-4">
+        <h3 class="text-base font-bold">2.3 รายงานรายบุคคล (รอบตัดวันที่ 25) และสูตรคำนวณเงินเดือน</h3>
+
+        <!-- KPI Strip Mockup -->
+        <div class="grid grid-cols-2 sm:grid-cols-5 gap-2.5 text-xs">
+          <div class="rounded-xl border border-[var(--border)] bg-[var(--background)] p-3">
+            <div class="text-[var(--muted-foreground)]">วันมาทำงาน</div>
+            <div class="text-lg font-bold mt-0.5">24 วัน</div>
+          </div>
+          <div class="rounded-xl border border-[var(--border)] bg-[var(--background)] p-3">
+            <div class="text-[var(--muted-foreground)]">มาสายรวม</div>
+            <div class="text-lg font-bold text-red-500 mt-0.5">17 นาที <span class="text-[11px] font-normal text-[var(--muted-foreground)]">(2 ครั้ง)</span></div>
+          </div>
+          <div class="rounded-xl border border-[var(--border)] bg-[var(--background)] p-3">
+            <div class="text-[var(--muted-foreground)]">ชั่วโมงปกติรวม</div>
+            <div class="text-lg font-bold mt-0.5">162.5 ชม.</div>
+          </div>
+          <div class="rounded-xl border border-[var(--border)] bg-[var(--background)] p-3">
+            <div class="text-[var(--muted-foreground)]">โอทีรวม (OT)</div>
+            <div class="text-lg font-bold text-purple-600 dark:text-purple-400 mt-0.5">12.5 ชม.</div>
+          </div>
+          <div class="rounded-xl border border-[var(--border)] bg-[var(--background)] p-3">
+            <div class="text-[var(--muted-foreground)]">ไม่มีบันทึก (จ.-ส.)</div>
+            <div class="text-lg font-bold mt-0.5">1 วัน</div>
+          </div>
+        </div>
+
+        <div class="rounded-xl border border-[var(--border)] bg-[var(--background)] p-4 text-xs space-y-2">
+          <div class="font-bold">📐 กติกาการคำนวณอัตโนมัติในระบบและในไฟล์ Excel:</div>
+          <ul class="list-disc pl-5 space-y-1 text-[var(--muted-foreground)]">
+            <li><strong class="text-[var(--foreground)]">รอบตัด HR:</strong> ทุกวันที่ 25 ของเดือน (เช่น รอบ ธ.ค. 2569 = <code>2026-11-26</code> ถึง <code>2026-12-25</code>) ตารางจะแสดงครบทุกวันในรอบ รวมถึงวันอาทิตย์ (วันหยุด) และวันที่ไม่มีบันทึก</li>
+            <li><strong class="text-[var(--foreground)]">มาสาย (นาที):</strong> นับตั้งแต่นาทีที่ 08:31 เป็นต้นไป (ทั้ง จ.–ศ. และเสาร์) เช่น เข้างาน 08:47 = มาสาย 17 นาที</li>
+            <li><strong class="text-[var(--foreground)]">ชั่วโมงปกติ:</strong> จ.–ศ. สูงสุด <strong>7.5 ชม.</strong> (08:30–17:30 หักพักเที่ยง 12:00–13:30) / วันเสาร์สูงสุด <strong>3.5 ชม.</strong> (08:30–12:00)</li>
+            <li><strong class="text-[var(--foreground)]">โอที (OT):</strong> จ.–ศ. พัก 30 นาที (17:30–18:00) แล้วเริ่มนับ OT ตั้งแต่ <strong>18:00</strong> / วันเสาร์พัก 30 นาที (12:00–12:30) แล้วเริ่มนับ OT ตั้งแต่ <strong>12:30</strong> (หากออกงานในช่วงพัก 30 นาที จะได้ OT = 0)</li>
+            <li><strong class="text-[var(--foreground)]">การส่งออก:</strong> กด <strong>"Export Excel รายบุคคล"</strong> เพื่อดาวน์โหลด Timesheet ครบทุกวันพร้อมแถวรวมท้ายตาราง หรือกด <strong>"พิมพ์ / PDF"</strong> เพื่อพิมพ์ให้หัวหน้างานเซ็นรับรอง</li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- 2.4 Managing Company Sites & Geofences -->
+      <div class="avoid-break rounded-2xl border border-[var(--border)] bg-[var(--card)] p-5 sm:p-6 space-y-3">
+        <h3 class="text-base font-bold">2.4 การเพิ่มสาขาใหม่และตั้งค่าพิกัดสำนักงาน (/operations/sites)</h3>
+        <p class="text-xs text-[var(--muted-foreground)]">
+          หากเปิดสาขาใหม่ (เช่น กรุงเทพฯ) หรือต้องการปรับรัศมีพื้นที่ลงเวลา ฝ่ายบุคคล (MANAGER) สามารถจัดการได้เองทันที:
+        </p>
+        <ol class="list-decimal pl-5 space-y-1.5 text-xs text-[var(--muted-foreground)]">
+          <li>ไปที่เมนู <strong class="text-[var(--foreground)]">เวลาทำงานและการลา → สาขาและพื้นที่ลงเวลา (Geofence)</strong></li>
+          <li>กดปุ่ม <strong class="text-[var(--foreground)]">"+ เพิ่มสาขาใหม่"</strong> มุมขวาบนเพื่อสร้างสาขาใหม่พร้อมพิกัดเริ่มต้น หรือกด <strong class="text-[var(--foreground)]">"แก้ไข"</strong> ที่สาขาเดิม</li>
+          <li>กรอกค่า <strong class="text-[var(--foreground)]">Latitude / Longitude</strong> หรือกดปุ่ม <strong class="text-[var(--foreground)]">"ดึงพิกัด GPS ปัจจุบันของอุปกรณ์นี้"</strong> และกำหนดรัศมี (แนะนำ 100–200 ม.) แล้วกดบันทึก</li>
+        </ol>
+      </div>
+
+      <!-- 2.5 Leave Approval, Quotas, Policies & Payroll Master Export -->
+      <div class="avoid-break rounded-2xl border border-[var(--border)] bg-[var(--card)] p-5 sm:p-6 space-y-4">
+        <h3 class="text-base font-bold">2.5 การจัดการการลางาน โควตา กติกา และรายงาน Payroll Master (/operations/leaves)</h3>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+          <div class="rounded-xl border border-[var(--border)] bg-[var(--background)] p-3.5 space-y-1">
+            <div class="font-bold text-[var(--primary)]">1. คิวอนุมัติ &amp; ตารางทีมลา</div>
+            <p class="text-[var(--muted-foreground)]">ตรวจสอบเหตุผล ผู้รับงานแทน และเปิดดูไฟล์ใบรับรองแพทย์ (PDF/รูป) กด <strong>อนุมัติ / ปฏิเสธ</strong> (บังคับใส่เหตุผลเมื่อปฏิเสธ) — ระบบห้ามอนุมัติใบลาของตนเอง และใบลาของระดับ MANAGER จะส่งต่อไปให้ ADMIN/SUPER_ADMIN อนุมัติ</p>
+          </div>
+          <div class="rounded-xl border border-[var(--border)] bg-[var(--background)] p-3.5 space-y-1">
+            <div class="font-bold text-[var(--primary)]">2. จัดสรรโควตาวันลาประจำปี &amp; Ledger</div>
+            <p class="text-[var(--muted-foreground)]">กด <strong>"จัดสรรโควตาประจำปี (Bulk)"</strong> เพื่อกำหนดสิทธิ์วันลาให้ทุกคนพร้อมกัน และกด <strong>"ปรับยอด"</strong> รายบุคคลพร้อมประวัติ Ledger และ Audit Log</p>
+          </div>
+          <div class="rounded-xl border border-[var(--border)] bg-[var(--background)] p-3.5 space-y-1">
+            <div class="font-bold text-[var(--primary)]">3. แท็บ "รายงานวันลา &amp; Payroll"</div>
+            <p class="text-[var(--muted-foreground)]">เลือกดูรอบ <strong>HR 26–25</strong> / ทั้งปี / กำหนดเอง ระบบแยกนับวันลาที่คร่อมวันที่ 25 ตามจริง นับยอดหลักเฉพาะใบลาที่ <code>APPROVED</code> พร้อมแถบเตือนใบลา <code>PENDING</code> ค้าง กด <strong>Export วันลา (3 ชีต)</strong> หรือ <strong>Export Payroll Master (รวมเวลาทำงาน สาย/OT + วันลา Paid/Unpaid ในไฟล์เดียว)</strong></p>
+          </div>
+          <div class="rounded-xl border border-[var(--border)] bg-[var(--background)] p-3.5 space-y-1">
+            <div class="font-bold text-[var(--primary)]">4. ตั้งค่าประเภทลา / วันหยุดบริษัท / Blackout</div>
+            <p class="text-[var(--muted-foreground)]">กด <strong>"แก้ไขกติกา"</strong> ที่แต่ละประเภทลา เพื่อเปิด/ปิด <strong>การลาล่วงหน้า + กำหนดจำนวนวันล่วงหน้าสูงสุด</strong>, การลาย้อนหลัง, เงื่อนไขแนบเอกสาร, และตั้งค่าวันหยุดนักขัตฤกษ์ประจำปี / ช่วงห้ามลา (WARN/BLOCK)</p>
+          </div>
+        </div>
+        <div class="rounded-xl border border-[var(--border)] bg-[var(--background)] p-3 text-xs text-[var(--muted-foreground)]">
+          <strong class="text-[var(--foreground)]">การส่งออกรายชื่อพนักงาน &amp; สิทธิ์งานส่งออก:</strong>
+          HR/Admin สามารถกด <strong>"ส่งออก Excel"</strong> ได้จากหน้า <strong>พนักงาน (/employees)</strong> และ <strong>บัญชีผู้ใช้ (/accounts)</strong> • ส่วนงานทะเบียนงานส่งออก (<code>export_job.manage</code> / <code>export_job.import</code> และปุ่ม Template Excel) สงวนสิทธิ์เฉพาะระดับ <strong>MANAGER ขึ้นไป</strong> เท่านั้น
+        </div>
+      </div>
+
+      <!-- 2.6 Security & Privacy Best Practices -->
+      <div class="avoid-break rounded-2xl border border-[var(--border)] bg-[var(--card)] p-5 space-y-2 text-xs">
+        <h3 class="text-sm font-bold">2.6 นโยบายความปลอดภัยและอายุการเก็บข้อมูลหลักฐาน</h3>
+        <ul class="list-disc pl-5 space-y-1 text-[var(--muted-foreground)]">
+          <li>รูปภาพหลักฐานทั้งหมดถูกแปลงเป็น WebP ลบข้อมูล EXIF และจัดเก็บใน <strong class="text-[var(--foreground)]">Private MinIO</strong> ที่ไม่มีลิงก์สาธารณะ เปิดดูได้เฉพาะเจ้าของและผู้มีสิทธิ์ <code>attendance.manage</code> เท่านั้น</li>
+          <li>ไฟล์ Excel ที่ Export ออกไปจะ<strong>ไม่มีรูปภาพหรือ URL ไฟล์แนบ</strong> เพื่อความปลอดภัยของข้อมูลส่วนบุคคล</li>
+          <li>ระยะเวลาเก็บรูปหลักฐานในระบบ: <strong class="text-[var(--foreground)]">1 ปี (365 วัน)</strong></li>
+          <li>กรณีพนักงานทำโทรศัพท์หายหรือลาออก: แจ้ง Admin เพื่อกด <strong>เพิกถอนเซสชัน (Revoke Sessions)</strong> หรือปิดการใช้งานบัญชี ระบบจะตัดการเข้าสู่ระบบบนเครื่องนั้นทันที</li>
+        </ul>
+      </div>
+    </section>
+
+    <footer class="text-center text-xs text-[var(--muted-foreground)] pt-4 border-t border-[var(--border)]">
+      Employee Platform • Smart Attendance User Manual (STAFF &amp; MANAGER) • พิมพ์เป็น PDF ได้ด้วยปุ่มด้านบนหรือ Ctrl+P
+    </footer>
+  </div>
+
+  <script>
+    function filterSection(mode) {
+      const staff = document.getElementById('section-staff');
+      const hr = document.getElementById('section-hr');
+      staff.style.display = mode === 'hr' ? 'none' : '';
+      hr.style.display = mode === 'staff' ? 'none' : '';
+
+      ['all', 'staff', 'hr'].forEach(k => {
+        const btn = document.getElementById('tab-' + k);
+        btn.className = k === mode
+          ? 'sec-btn rounded-lg px-3 py-1.5 text-xs font-semibold bg-[var(--primary)] text-[var(--primary-foreground)]'
+          : 'sec-btn rounded-lg px-3 py-1.5 text-xs font-medium border border-[var(--border)] bg-[var(--background)]';
+      });
+    }
+    const initSec = new URLSearchParams(window.location.search).get('section');
+    if (initSec === 'staff' || initSec === 'hr') {
+      filterSection(initSec);
+    }
+  </script>
+</body>
+</html>

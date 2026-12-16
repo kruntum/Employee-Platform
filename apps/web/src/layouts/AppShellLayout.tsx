@@ -16,6 +16,7 @@ import {
   MenuFoldOutlined,
   MenuUnfoldOutlined,
   MobileOutlined,
+  QuestionCircleOutlined,
   SafetyCertificateOutlined,
   SettingOutlined,
   TeamOutlined,
@@ -550,6 +551,14 @@ export function AppShellLayout({ children }: AppShellLayoutProps) {
                 />
               </Tooltip>
             </Dropdown>
+            <Tooltip title={t("common.language") === "Language" ? "User Manual (HR & Staff)" : "คู่มือการใช้งานระบบ (HR & พนักงาน)"}>
+              <Button
+                type="text"
+                icon={<QuestionCircleOutlined />}
+                aria-label="User Manual"
+                onClick={() => window.open("/manual.html", "_blank", "noopener,noreferrer")}
+              />
+            </Tooltip>
             <NotificationBell />
             {me && (
               <Dropdown menu={{ items: userMenuItems }} trigger={["click"]}>

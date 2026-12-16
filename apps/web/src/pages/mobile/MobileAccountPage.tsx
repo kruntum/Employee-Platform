@@ -1,4 +1,5 @@
 import {
+  BookOutlined,
   DesktopOutlined,
   LogoutOutlined,
   MobileOutlined,
@@ -128,6 +129,33 @@ export function MobileAccountPage() {
               </div>
               <Text type="secondary" className="text-xs">
                 {bi("Android Chrome / iPhone Safari", "Android Chrome / iPhone Safari")}
+              </Text>
+            </div>
+          </div>
+        </button>
+
+        <button
+          type="button"
+          onClick={() =>
+            window.open("/manual.html?section=staff", "_blank", "noopener,noreferrer")
+          }
+          className="flex w-full items-center justify-between rounded-xl border p-3.5 text-left transition-colors"
+          style={{
+            backgroundColor: token.colorBgContainer,
+            borderColor: token.colorBorderSecondary,
+          }}
+        >
+          <div className="flex items-center gap-2.5">
+            <BookOutlined
+              className="text-lg"
+              style={{ color: token.colorPrimary }}
+            />
+            <div>
+              <div className="text-xs font-semibold">
+                {bi("คู่มือการใช้งานระบบ", "User Manual")}
+              </div>
+              <Text type="secondary" className="text-xs">
+                {bi("วิธีลงเวลา ยื่นใบลา และติดตั้งแอป", "Check-in, leave & PWA guide")}
               </Text>
             </div>
           </div>
