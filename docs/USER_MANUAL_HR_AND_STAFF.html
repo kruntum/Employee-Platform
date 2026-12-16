@@ -63,15 +63,15 @@
         <span class="inline-flex items-center gap-2 rounded-full bg-[var(--primary)]/15 px-3 py-1 text-xs font-semibold text-[var(--primary)]">
           📘 คู่มือการใช้งานอย่างเป็นทางการ (Official User Handbook)
         </span>
-        <span class="text-xs text-[var(--muted-foreground)]">เวอร์ชัน 1.0 • Asia Thai Shipping Service</span>
+        <span class="text-xs text-[var(--muted-foreground)]">เวอร์ชัน 2.0 • Asia Thai Shipping Service</span>
       </div>
       <div>
         <h1 class="text-2xl sm:text-3xl font-bold tracking-tight">
-          คู่มือการใช้งานระบบลงเวลาอัจฉริยะ (Smart Attendance PWA)
+          คู่มือการใช้งานระบบลงเวลาและการลางาน (Employee Platform PWA)
         </h1>
         <p class="mt-2 text-sm text-[var(--muted-foreground)] leading-relaxed">
-          เอกสารฉบับนี้จัดทำขึ้นสำหรับ <strong class="text-[var(--foreground)]">พนักงานทุกคน (Role: STAFF)</strong> เพื่อใช้ลงเวลาเข้า-ออกงานบนโทรศัพท์มือถือ
-          และสำหรับ <strong class="text-[var(--foreground)]">ฝ่ายบุคคล / HR (Role: MANAGER)</strong> เพื่อตรวจสอบเวลาทำงาน ดูรูปถ่ายหลักฐาน ตัดรอบวันที่ 25 และส่งออกไฟล์ Excel สำหรับทำเงินเดือน
+          เอกสารฉบับนี้จัดทำขึ้นสำหรับ <strong class="text-[var(--foreground)]">พนักงานทุกคน (Role: STAFF)</strong> เพื่อใช้ลงเวลาเข้า-ออกงานและยื่นใบลาบนโทรศัพท์มือถือ
+          และสำหรับ <strong class="text-[var(--foreground)]">ฝ่ายบุคคล / HR (Role: MANAGER)</strong> เพื่อตรวจสอบเวลาทำงาน อนุมัติใบลา จัดสรรโควตา ตัดรอบวันที่ 25 และส่งออกไฟล์ Excel สำหรับทำเงินเดือน
         </p>
       </div>
       <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2 text-xs">
@@ -347,6 +347,28 @@
           </div>
         </div>
       </div>
+
+      <!-- 1.6 Mobile Leave Management (STAFF) -->
+      <div class="avoid-break rounded-2xl border border-[var(--border)] bg-[var(--card)] p-5 sm:p-6 space-y-4">
+        <h3 class="text-base font-bold">1.6 การยื่นใบลาและตรวจสอบวันลาคงเหลือบนมือถือ (แท็บ "ลางาน")</h3>
+        <p class="text-xs text-[var(--muted-foreground)] leading-relaxed">
+          พนักงานสามารถยื่นใบลาได้จากแท็บที่ 2 <strong class="text-[var(--foreground)]">"ลางาน" (/m/leave)</strong> บนแถบด้านล่างของแอปมือถือ โดยไม่ต้องเขียนใบลากระดาษ:
+        </p>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+          <div class="rounded-xl border border-[var(--border)] bg-[var(--background)] p-3.5 space-y-1">
+            <div class="font-bold text-[var(--primary)]">1. ดูวันลาคงเหลือทันที</div>
+            <p class="text-[var(--muted-foreground)]">แถบการ์ดด้านบนแสดงจำนวนวันลาคงเหลือ/สิทธิ์ทั้งหมด และยอดที่รออนุมัติแยกตามประเภท (ลาป่วย, ลากิจ, ลาพักร้อน)</p>
+          </div>
+          <div class="rounded-xl border border-[var(--border)] bg-[var(--background)] p-3.5 space-y-1">
+            <div class="font-bold text-[var(--primary)]">2. กด "+ ยื่นใบลา" พร้อมคำนวณวันลาสด</div>
+            <p class="text-[var(--muted-foreground)]">เลือกประเภทลา + รูปแบบ (เต็มวัน / ครึ่งวันเช้า-บ่าย / รายชั่วโมง) ระบบจะคำนวณวันลาสุทธิให้อัตโนมัติ (<strong>วันเสาร์หัก 0.5 วัน</strong>, ไม่นับวันอาทิตย์และวันหยุดบริษัท) พร้อมแนบไฟล์ใบรับรองแพทย์ (PDF/รูปภาพ) ได้ทันที</p>
+          </div>
+          <div class="rounded-xl border border-[var(--border)] bg-[var(--background)] p-3.5 space-y-1">
+            <div class="font-bold text-emerald-600 dark:text-emerald-400">3. ติดตามสถานะและยกเลิกใบลา</div>
+            <p class="text-[var(--muted-foreground)]">รับแจ้งเตือนเมื่อ HR อนุมัติหรือปฏิเสธ สามารถยกเลิกใบลาเองได้หากยังรออนุมัติ หรือก่อนถึงวันเริ่มลา (ระบบคืนโควตาอัตโนมัติ)</p>
+          </div>
+        </div>
+      </div>
     </section>
 
     <!-- =================================================================== -->
@@ -363,26 +385,31 @@
 
       <!-- 2.1 HR Role & Navigation Overview -->
       <div class="avoid-break rounded-2xl border border-[var(--border)] bg-[var(--card)] p-5 sm:p-6 space-y-4">
-        <h3 class="text-base font-bold">2.1 สิทธิ์การใช้งานของฝ่ายบุคคล (Role: MANAGER) และเมนูหลัก</h3>
+        <h3 class="text-base font-bold">2.1 สิทธิ์การใช้งานของฝ่ายบุคคล (Role: MANAGER) และหมวดเมนู "เวลาทำงานและการลา"</h3>
         <p class="text-xs text-[var(--muted-foreground)] leading-relaxed">
-          บัญชีที่มีบทบาท <strong class="text-[var(--foreground)]">MANAGER</strong> จะได้รับสิทธิ์ <span class="font-mono">attendance.manage</span> และ <span class="font-mono">member.view</span>
-          สามารถเข้าใช้งานผ่านคอมพิวเตอร์ (Desktop) ที่เมนูด้านซ้ายกลุ่ม <strong class="text-[var(--foreground)]">งานปฏิบัติการ (Operations)</strong> ได้ 3 เมนู:
+          บัญชีที่มีบทบาท <strong class="text-[var(--foreground)]">MANAGER</strong> ได้รับสิทธิ์จัดการเวลาทำงานและใบลาทุกแผนก (<span class="font-mono">attendance.manage</span>, <span class="font-mono">leave.view.all</span>, <span class="font-mono">leave.approve</span>, <span class="font-mono">leave.balance.manage</span>, <span class="font-mono">leave.policy.manage</span>)
+          โดยเมนูถูกแยกออกเป็นหมวด <strong class="text-[var(--foreground)]">เวลาทำงานและการลา (Time &amp; Leave)</strong> อย่างชัดเจน:
         </p>
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+          <div class="rounded-xl border border-[var(--border)] bg-[var(--background)] p-3.5 space-y-1">
+            <div class="font-bold text-[var(--primary)]">📱 ลงเวลา / ยื่นลา (มือถือ)</div>
+            <div class="font-mono text-[11px] text-[var(--muted-foreground)]">/m/attendance</div>
+            <p class="text-[var(--muted-foreground)]">สำหรับกดลงเวลาหรือยื่นใบลาของตนเองจากคอมพิวเตอร์/มือถือได้ในคลิกเดียว</p>
+          </div>
           <div class="rounded-xl border border-[var(--border)] bg-[var(--background)] p-3.5 space-y-1">
             <div class="font-bold text-[var(--primary)]">🕒 ประวัติลงเวลาพนักงาน</div>
             <div class="font-mono text-[11px] text-[var(--muted-foreground)]">/operations/attendance</div>
-            <p class="text-[var(--muted-foreground)]">ตรวจเวลาเข้า-ออกทุกคน, ดูรูปถ่ายหลักฐาน, ดูรายงานรายบุคคล (รอบ 26–25), และ Export Excel</p>
+            <p class="text-[var(--muted-foreground)]">ตรวจเวลาเข้า-ออกทุกคน, ดูรูปหลักฐาน, ดูรายงานรายบุคคลรอบ 26–25 (พร้อมแท็กวันลาที่อนุมัติแล้ว) และ Export Excel</p>
+          </div>
+          <div class="rounded-xl border border-[var(--border)] bg-[var(--background)] p-3.5 space-y-1">
+            <div class="font-bold text-[var(--primary)]">📝 การลางานและอนุมัติใบลา</div>
+            <div class="font-mono text-[11px] text-[var(--muted-foreground)]">/operations/leaves</div>
+            <p class="text-[var(--muted-foreground)]">คิวอนุมัติ, ตารางทีมลา, จัดสรรโควตาประจำปี, รายงานวันลา &amp; Payroll Master, และตั้งค่ากติกา/วันหยุดบริษัท</p>
           </div>
           <div class="rounded-xl border border-[var(--border)] bg-[var(--background)] p-3.5 space-y-1">
             <div class="font-bold text-[var(--primary)]">📍 สาขาและพื้นที่ลงเวลา</div>
             <div class="font-mono text-[11px] text-[var(--muted-foreground)]">/operations/sites</div>
-            <p class="text-[var(--muted-foreground)]">แก้ไขพิกัด Lat/Lng, ปรับรัศมีพื้นที่ (เมตร), หรือเปิด/ปิดสาขาทั้ง 3 แห่งได้ทันที</p>
-          </div>
-          <div class="rounded-xl border border-[var(--border)] bg-[var(--background)] p-3.5 space-y-1">
-            <div class="font-bold text-[var(--primary)]">📱 ลงเวลา (มือถือ)</div>
-            <div class="font-mono text-[11px] text-[var(--muted-foreground)]">/m/attendance</div>
-            <p class="text-[var(--muted-foreground)]">HR เองก็ลงเวลาเข้า-ออกผ่านมือถือได้เช่นเดียวกัน และสลับกลับมาหน้า Desktop ได้จากแท็บ "บัญชี"</p>
+            <p class="text-[var(--muted-foreground)]">เพิ่มสาขาใหม่ (เช่น กรุงเทพฯ), แก้ไขพิกัด Lat/Lng, ปรับรัศมี และเปิด/ปิดสาขาได้ทันที</p>
           </div>
         </div>
       </div>
@@ -492,23 +519,49 @@
         </div>
       </div>
 
-      <!-- 2.4 Managing 3 Company Sites & Geofences -->
+      <!-- 2.4 Managing Company Sites & Geofences -->
       <div class="avoid-break rounded-2xl border border-[var(--border)] bg-[var(--card)] p-5 sm:p-6 space-y-3">
-        <h3 class="text-base font-bold">2.4 การตั้งค่าพิกัดสำนักงานทั้ง 3 สาขา (/operations/sites)</h3>
+        <h3 class="text-base font-bold">2.4 การเพิ่มสาขาใหม่และตั้งค่าพิกัดสำนักงาน (/operations/sites)</h3>
         <p class="text-xs text-[var(--muted-foreground)]">
-          หากย้ายอาคารสำนักงานหรือต้องการปรับรัศมีพื้นที่ลงเวลา ฝ่ายบุคคล (MANAGER) สามารถแก้ไขได้เองทันทีโดยไม่ต้องแก้โค้ด:
+          หากเปิดสาขาใหม่ (เช่น กรุงเทพฯ) หรือต้องการปรับรัศมีพื้นที่ลงเวลา ฝ่ายบุคคล (MANAGER) สามารถจัดการได้เองทันที:
         </p>
         <ol class="list-decimal pl-5 space-y-1.5 text-xs text-[var(--muted-foreground)]">
-          <li>ไปที่เมนู <strong class="text-[var(--foreground)]">งานปฏิบัติการ → สาขาและพื้นที่ลงเวลา (Geofence)</strong></li>
-          <li>กดปุ่ม <strong class="text-[var(--foreground)]">"แก้ไข"</strong> ที่สาขาที่ต้องการ (หนองคาย / นครพนม / แหลมฉบัง)</li>
-          <li>กรอกค่า <strong class="text-[var(--foreground)]">Latitude / Longitude</strong> ที่ต้องการ หรือหากยืนอยู่ที่สำนักงานนั้น กดปุ่ม <strong class="text-[var(--foreground)]">"ใช้พิกัด GPS ปัจจุบันของอุปกรณ์นี้"</strong> เพื่อดึงพิกัดจริงอัตโนมัติ</li>
-          <li>ปรับ <strong class="text-[var(--foreground)]">รัศมี (เมตร)</strong> (ค่าแนะนำ 100–200 ม. สำหรับอาคารสำนักงาน) แล้วกดบันทึก — ระบบจะบันทึก Log การแก้ไขไว้ใน Audit Logs อัตโนมัติ</li>
+          <li>ไปที่เมนู <strong class="text-[var(--foreground)]">เวลาทำงานและการลา → สาขาและพื้นที่ลงเวลา (Geofence)</strong></li>
+          <li>กดปุ่ม <strong class="text-[var(--foreground)]">"+ เพิ่มสาขาใหม่"</strong> มุมขวาบนเพื่อสร้างสาขาใหม่พร้อมพิกัดเริ่มต้น หรือกด <strong class="text-[var(--foreground)]">"แก้ไข"</strong> ที่สาขาเดิม</li>
+          <li>กรอกค่า <strong class="text-[var(--foreground)]">Latitude / Longitude</strong> หรือกดปุ่ม <strong class="text-[var(--foreground)]">"ดึงพิกัด GPS ปัจจุบันของอุปกรณ์นี้"</strong> และกำหนดรัศมี (แนะนำ 100–200 ม.) แล้วกดบันทึก</li>
         </ol>
       </div>
 
-      <!-- 2.5 Security & Privacy Best Practices -->
+      <!-- 2.5 Leave Approval, Quotas, Policies & Payroll Master Export -->
+      <div class="avoid-break rounded-2xl border border-[var(--border)] bg-[var(--card)] p-5 sm:p-6 space-y-4">
+        <h3 class="text-base font-bold">2.5 การจัดการการลางาน โควตา กติกา และรายงาน Payroll Master (/operations/leaves)</h3>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+          <div class="rounded-xl border border-[var(--border)] bg-[var(--background)] p-3.5 space-y-1">
+            <div class="font-bold text-[var(--primary)]">1. คิวอนุมัติ &amp; ตารางทีมลา</div>
+            <p class="text-[var(--muted-foreground)]">ตรวจสอบเหตุผล ผู้รับงานแทน และเปิดดูไฟล์ใบรับรองแพทย์ (PDF/รูป) กด <strong>อนุมัติ / ปฏิเสธ</strong> (บังคับใส่เหตุผลเมื่อปฏิเสธ) — ระบบห้ามอนุมัติใบลาของตนเอง และใบลาของระดับ MANAGER จะส่งต่อไปให้ ADMIN/SUPER_ADMIN อนุมัติ</p>
+          </div>
+          <div class="rounded-xl border border-[var(--border)] bg-[var(--background)] p-3.5 space-y-1">
+            <div class="font-bold text-[var(--primary)]">2. จัดสรรโควตาวันลาประจำปี &amp; Ledger</div>
+            <p class="text-[var(--muted-foreground)]">กด <strong>"จัดสรรโควตาประจำปี (Bulk)"</strong> เพื่อกำหนดสิทธิ์วันลาให้ทุกคนพร้อมกัน และกด <strong>"ปรับยอด"</strong> รายบุคคลพร้อมประวัติ Ledger และ Audit Log</p>
+          </div>
+          <div class="rounded-xl border border-[var(--border)] bg-[var(--background)] p-3.5 space-y-1">
+            <div class="font-bold text-[var(--primary)]">3. แท็บ "รายงานวันลา &amp; Payroll"</div>
+            <p class="text-[var(--muted-foreground)]">เลือกดูรอบ <strong>HR 26–25</strong> / ทั้งปี / กำหนดเอง ระบบแยกนับวันลาที่คร่อมวันที่ 25 ตามจริง นับยอดหลักเฉพาะใบลาที่ <code>APPROVED</code> พร้อมแถบเตือนใบลา <code>PENDING</code> ค้าง กด <strong>Export วันลา (3 ชีต)</strong> หรือ <strong>Export Payroll Master (รวมเวลาทำงาน สาย/OT + วันลา Paid/Unpaid ในไฟล์เดียว)</strong></p>
+          </div>
+          <div class="rounded-xl border border-[var(--border)] bg-[var(--background)] p-3.5 space-y-1">
+            <div class="font-bold text-[var(--primary)]">4. ตั้งค่าประเภทลา / วันหยุดบริษัท / Blackout</div>
+            <p class="text-[var(--muted-foreground)]">กด <strong>"แก้ไขกติกา"</strong> ที่แต่ละประเภทลา เพื่อเปิด/ปิด <strong>การลาล่วงหน้า + กำหนดจำนวนวันล่วงหน้าสูงสุด</strong>, การลาย้อนหลัง, เงื่อนไขแนบเอกสาร, และตั้งค่าวันหยุดนักขัตฤกษ์ประจำปี / ช่วงห้ามลา (WARN/BLOCK)</p>
+          </div>
+        </div>
+        <div class="rounded-xl border border-[var(--border)] bg-[var(--background)] p-3 text-xs text-[var(--muted-foreground)]">
+          <strong class="text-[var(--foreground)]">การส่งออกรายชื่อพนักงาน &amp; สิทธิ์งานส่งออก:</strong>
+          HR/Admin สามารถกด <strong>"ส่งออก Excel"</strong> ได้จากหน้า <strong>พนักงาน (/employees)</strong> และ <strong>บัญชีผู้ใช้ (/accounts)</strong> • ส่วนงานทะเบียนงานส่งออก (<code>export_job.manage</code> / <code>export_job.import</code> และปุ่ม Template Excel) สงวนสิทธิ์เฉพาะระดับ <strong>MANAGER ขึ้นไป</strong> เท่านั้น
+        </div>
+      </div>
+
+      <!-- 2.6 Security & Privacy Best Practices -->
       <div class="avoid-break rounded-2xl border border-[var(--border)] bg-[var(--card)] p-5 space-y-2 text-xs">
-        <h3 class="text-sm font-bold">2.5 นโยบายความปลอดภัยและอายุการเก็บข้อมูลหลักฐาน</h3>
+        <h3 class="text-sm font-bold">2.6 นโยบายความปลอดภัยและอายุการเก็บข้อมูลหลักฐาน</h3>
         <ul class="list-disc pl-5 space-y-1 text-[var(--muted-foreground)]">
           <li>รูปภาพหลักฐานทั้งหมดถูกแปลงเป็น WebP ลบข้อมูล EXIF และจัดเก็บใน <strong class="text-[var(--foreground)]">Private MinIO</strong> ที่ไม่มีลิงก์สาธารณะ เปิดดูได้เฉพาะเจ้าของและผู้มีสิทธิ์ <code>attendance.manage</code> เท่านั้น</li>
           <li>ไฟล์ Excel ที่ Export ออกไปจะ<strong>ไม่มีรูปภาพหรือ URL ไฟล์แนบ</strong> เพื่อความปลอดภัยของข้อมูลส่วนบุคคล</li>
