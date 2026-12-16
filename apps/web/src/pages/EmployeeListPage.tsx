@@ -29,6 +29,7 @@ import { useState } from "react";
 import { useNavigate } from "react-router";
 import { CodeTag } from "../components/CodeTag";
 import { DataTableCard } from "../components/DataTableCard";
+import { EmployeeFormDrawer } from "../components/EmployeeFormDrawer";
 import { EmploymentStatusTag } from "../components/EmploymentStatusTag";
 import { PageHeader } from "../components/PageHeader";
 import { useHasPermission } from "../features/auth/useAuth";
@@ -38,6 +39,7 @@ import {
   useOffboardMemberMutation,
   usePositionsQuery,
 } from "../features/organization/useOrganization";
+import { useT } from "../i18n";
 
 interface OffboardFormValues {
   employmentStatus: "RESIGNED" | "TERMINATED";
@@ -49,6 +51,7 @@ interface OffboardFormValues {
 export function EmployeeListPage() {
   const navigate = useNavigate();
   const { message } = AntdApp.useApp();
+  const { bi } = useT();
 
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(20);
@@ -63,6 +66,9 @@ export function EmployeeListPage() {
     null
   );
   const [offboardForm] = Form.useForm<OffboardFormValues>();
+  const [formDrawerOpen, setFormDrawerOpen] = useState(false);
+  const [editingEmployee, setEditingEmployee] =
+    useState<EmployeeMemberItem | null>(null);
 
   const canCreate = useHasPermission(PERMISSIONS.MEMBER_CREATE);
   const canUpdate = useHasPermission(PERMISSIONS.MEMBER_UPDATE);
@@ -104,42 +110,47 @@ export function EmployeeListPage() {
         },
       });
       message.success(
-        `Offboarded ${offboarding.firstName} ${offboarding.lastName} (history preserved)`
+        bi(
+          `บันทึกการพ้นสภาพของ ${offboarding.firstName} ${offboarding.lastName} แล้ว (เก็บรักษาประวัติเดิม)`,
+          `Offboarded ${offboarding.firstName} ${offboarding.lastName} (history preserved)`
+        )
       );
       setOffboarding(null);
       offboardForm.resetFields();
     } catch (err) {
       message.error(
-        err instanceof Error ? err.message : "Failed to offboard employee"
+        err instanceof Error
+          ? err.message
+          : bi("บันทึกการพ้นสภาพไม่สำเร็จ", "Failed to offboard employee")
       );
     }
   };
 
   const columns: ColumnsType<EmployeeMemberItem> = [
     {
-      title: "Code",
+      title: bi("รหัสพนักงาน", "Code"),
       dataIndex: "employeeCode",
       key: "employeeCode",
       width: 110,
       render: (val: string) => <CodeTag>{val}</CodeTag>,
     },
     {
-      title: "Employee",
+      title: bi("พนักงาน", "Employee"),
       key: "name",
       render: (_, r) => (
         <div>
-          <div className="font-medium text-slate-800">
+          <Typography.Text strong className="block">
             {r.firstName} {r.lastName}
             {r.nickname ? ` (${r.nickname})` : ""}
-          </div>
-          <div className="text-xs text-slate-500">
+          </Typography.Text>
+          <Typography.Text type="secondary" className="block text-xs">
             @{r.username ?? "—"} · {r.email}
-          </div>
+          </Typography.Text>
         </div>
       ),
     },
     {
-      title: "Department",
+      title: bi("แผนก / ทีม", "Department"),
       key: "department",
       render: (_, r) => (
         <span className="inline-flex items-center gap-1.5">
@@ -149,12 +160,12 @@ export function EmployeeListPage() {
       ),
     },
     {
-      title: "Position",
+      title: bi("ตำแหน่ง", "Position"),
       key: "position",
       render: (_, r) => r.position.name,
     },
     {
-      title: "Employment",
+      title: bi("สถานะการทำงาน", "Employment"),
       dataIndex: "employmentStatus",
       key: "employmentStatus",
       width: 120,
@@ -163,18 +174,18 @@ export function EmployeeListPage() {
       ),
     },
     {
-      title: "Login",
+      title: bi("บัญชีล็อกอิน", "Login"),
       dataIndex: "isActive",
       key: "isActive",
       width: 100,
       render: (active: boolean) => (
         <Tag color={active ? "green" : "default"} className="!m-0">
-          {active ? "Enabled" : "Disabled"}
+          {active ? bi("เปิดใช้งาน", "Enabled") : bi("ปิดใช้งาน", "Disabled")}
         </Tag>
       ),
     },
     {
-      title: "Actions",
+      title: bi("จัดการ", "Actions"),
       key: "actions",
       width: 240,
       fixed: "right",
@@ -185,15 +196,18 @@ export function EmployeeListPage() {
             icon={<EyeOutlined />}
             onClick={() => navigate(`/employees/${record.id}`)}
           >
-            View
+            {bi("ดูข้อมูล", "View")}
           </Button>
           {canUpdate && (
             <Button
               size="small"
               icon={<EditOutlined />}
-              onClick={() => navigate(`/employees/${record.id}/edit`)}
+              onClick={() => {
+                setEditingEmployee(record);
+                setFormDrawerOpen(true);
+              }}
             >
-              Edit
+              {bi("แก้ไข", "Edit")}
             </Button>
           )}
           {canDelete &&
@@ -205,7 +219,7 @@ export function EmployeeListPage() {
                 icon={<UserDeleteOutlined />}
                 onClick={() => openOffboardModal(record)}
               >
-                Offboard
+                {bi("พ้นสภาพ", "Offboard")}
               </Button>
             )}
         </Space>
@@ -216,16 +230,22 @@ export function EmployeeListPage() {
   return (
     <div className="flex h-full min-h-0 flex-col gap-3">
       <PageHeader
-        title="Employees"
-        subtitle="Directory of active and historical company employees"
+        title={bi("พนักงาน", "Employees")}
+        subtitle={bi(
+          "ทะเบียนพนักงานที่ปฏิบัติงานอยู่และประวัติพนักงานเดิมทั้งหมด",
+          "Directory of active and historical company employees"
+        )}
         extra={
           canCreate && (
             <Button
               type="primary"
               icon={<PlusOutlined />}
-              onClick={() => navigate("/employees/new")}
+              onClick={() => {
+                setEditingEmployee(null);
+                setFormDrawerOpen(true);
+              }}
             >
-              Add Employee
+              {bi("เพิ่มพนักงาน", "Add Employee")}
             </Button>
           )
         }
@@ -242,7 +262,10 @@ export function EmployeeListPage() {
               allowClear
               className="max-w-xs"
               prefix={<SearchOutlined className="text-slate-400" />}
-              placeholder="Search code, name, username..."
+              placeholder={bi(
+                "ค้นหารหัส, ชื่อ, ชื่อผู้ใช้...",
+                "Search code, name, username..."
+              )}
               value={search}
               onChange={(e) => {
                 setSearch(e.target.value);
@@ -251,7 +274,7 @@ export function EmployeeListPage() {
             />
             <Select
               allowClear
-              placeholder="Department"
+              placeholder={bi("แผนก / ทีม", "Department")}
               className="w-48"
               value={departmentId}
               onChange={(val) => {
@@ -265,7 +288,7 @@ export function EmployeeListPage() {
             />
             <Select
               allowClear
-              placeholder="Position"
+              placeholder={bi("ตำแหน่ง", "Position")}
               className="w-48"
               value={positionId}
               onChange={(val) => {
@@ -279,7 +302,7 @@ export function EmployeeListPage() {
             />
             <Select
               allowClear
-              placeholder="Employment Status"
+              placeholder={bi("สถานะการทำงาน", "Employment Status")}
               className="w-44"
               value={employmentStatus}
               onChange={(val) => {
@@ -302,18 +325,23 @@ export function EmployeeListPage() {
       />
 
       <Modal
-        title={`Offboard Employee: ${offboarding ? `${offboarding.firstName} ${offboarding.lastName}` : ""}`}
+        title={bi(
+          `บันทึกการพ้นสภาพ: ${offboarding ? `${offboarding.firstName} ${offboarding.lastName}` : ""}`,
+          `Offboard Employee: ${offboarding ? `${offboarding.firstName} ${offboarding.lastName}` : ""}`
+        )}
         open={Boolean(offboarding)}
         onCancel={() => setOffboarding(null)}
         onOk={() => offboardForm.submit()}
-        okText="Confirm Offboard"
+        okText={bi("ยืนยันการพ้นสภาพ", "Confirm Offboard")}
         okButtonProps={{ danger: true }}
         confirmLoading={offboardMutation.isPending}
         destroyOnHidden
       >
         <Typography.Paragraph type="secondary" className="text-sm">
-          Employment history will be preserved. You can optionally disable login
-          access and revoke all active sessions immediately.
+          {bi(
+            "ประวัติการทำงานจะยังคงถูกเก็บรักษาไว้ในระบบ และคุณสามารถเลือกปิดสิทธิ์ล็อกอินพร้อมยกเลิกเซสชันทั้งหมดได้ทันที",
+            "Employment history will be preserved. You can optionally disable login access and revoke all active sessions immediately."
+          )}
         </Typography.Paragraph>
         <Form<OffboardFormValues>
           form={offboardForm}
@@ -321,36 +349,52 @@ export function EmployeeListPage() {
           onFinish={(values) => void handleOffboard(values)}
         >
           <Form.Item
-            label="Final Employment Status"
+            label={bi("สถานะพ้นสภาพ", "Final Employment Status")}
             name="employmentStatus"
             rules={[{ required: true }]}
           >
             <Select
               options={[
-                { label: "RESIGNED", value: "RESIGNED" },
-                { label: "TERMINATED", value: "TERMINATED" },
+                { label: bi("ลาออก (RESIGNED)", "RESIGNED"), value: "RESIGNED" },
+                { label: bi("เลิกจ้าง (TERMINATED)", "TERMINATED"), value: "TERMINATED" },
               ]}
             />
           </Form.Item>
           <Form.Item
-            label="Effective Date"
+            label={bi("วันที่มีผล", "Effective Date")}
             name="resignedAt"
-            rules={[{ required: true, message: "Effective date is required" }]}
+            rules={[
+              {
+                required: true,
+                message: bi("กรุณาระบุวันที่มีผล", "Effective date is required"),
+              },
+            ]}
           >
             <DatePicker className="w-full" format="YYYY-MM-DD" />
           </Form.Item>
           <Form.Item
-            label="Disable Login & Revoke Active Sessions"
+            label={bi(
+              "ปิดสิทธิ์เข้าสู่ระบบและยกเลิกเซสชันทั้งหมด",
+              "Disable Login & Revoke Active Sessions"
+            )}
             name="disableLogin"
             valuePropName="checked"
           >
             <Switch />
           </Form.Item>
-          <Form.Item label="Reason / Notes" name="reason">
-            <Input.TextArea rows={3} placeholder="Optional audit note" />
+          <Form.Item label={bi("เหตุผล / หมายเหตุ", "Reason / Notes")} name="reason">
+            <Input.TextArea rows={3} placeholder={bi("หมายเหตุเพิ่มเติม (ไม่บังคับ)", "Optional audit note")} />
           </Form.Item>
         </Form>
       </Modal>
+      <EmployeeFormDrawer
+        open={formDrawerOpen}
+        employee={editingEmployee}
+        onClose={() => {
+          setFormDrawerOpen(false);
+          setEditingEmployee(null);
+        }}
+      />
     </div>
   );
 }

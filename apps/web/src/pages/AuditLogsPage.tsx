@@ -16,6 +16,7 @@ import { CodeTag } from "../components/CodeTag";
 import { DataTableCard } from "../components/DataTableCard";
 import { PageHeader } from "../components/PageHeader";
 import { useAuditLogsQuery } from "../features/system/useSystemCore";
+import { useT } from "../i18n";
 
 const RESOURCE_OPTIONS = [
   "user",
@@ -28,6 +29,7 @@ const RESOURCE_OPTIONS = [
 ];
 
 export function AuditLogsPage() {
+  const { bi } = useT();
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(20);
   const [search, setSearch] = useState("");
@@ -48,14 +50,14 @@ export function AuditLogsPage() {
 
   const columns: ColumnsType<AuditLogItem> = [
     {
-      title: "Timestamp",
+      title: bi("วัน-เวลา", "Timestamp"),
       dataIndex: "createdAt",
       key: "createdAt",
       width: 185,
       render: (val: string) => new Date(val).toLocaleString(),
     },
     {
-      title: "Actor",
+      title: bi("ผู้ดำเนินการ", "Actor"),
       key: "actor",
       width: 150,
       render: (_, r) =>
@@ -66,28 +68,28 @@ export function AuditLogsPage() {
         ),
     },
     {
-      title: "Action",
+      title: bi("การกระทำ", "Action"),
       dataIndex: "action",
       key: "action",
       width: 210,
       render: (action: string) => <Tag color="blue">{action}</Tag>,
     },
     {
-      title: "Resource",
+      title: bi("ทรัพยากร", "Resource"),
       dataIndex: "resourceType",
       key: "resourceType",
       width: 145,
       render: (res: string) => <Tag>{res}</Tag>,
     },
     {
-      title: "Summary",
+      title: bi("สรุปรายการ", "Summary"),
       dataIndex: "summary",
       key: "summary",
       width: 360,
       ellipsis: { showTitle: true },
     },
     {
-      title: "Details",
+      title: bi("รายละเอียด", "Details"),
       key: "details",
       width: 96,
       fixed: "right",
@@ -97,7 +99,7 @@ export function AuditLogsPage() {
           icon={<EyeOutlined />}
           onClick={() => setSelectedLog(record)}
         >
-          View
+          {bi("ดู", "View")}
         </Button>
       ),
     },
@@ -106,8 +108,11 @@ export function AuditLogsPage() {
   return (
     <div className="flex h-full min-h-0 flex-col gap-3">
       <PageHeader
-        title="Audit Logs"
-        subtitle="Security and administrative activity trail across all modules"
+        title={bi("ประวัติการใช้งานระบบ (Audit Logs)", "Audit Logs")}
+        subtitle={bi(
+          "บันทึกกิจกรรมการจัดการและความปลอดภัยของทุกโมดูลในระบบ",
+          "Security and administrative activity trail across all modules"
+        )}
       />
 
       <DataTableCard<AuditLogItem>
@@ -121,7 +126,10 @@ export function AuditLogsPage() {
               allowClear
               className="max-w-xs"
               prefix={<SearchOutlined className="text-slate-400" />}
-              placeholder="Search action, summary, actor..."
+              placeholder={bi(
+                "ค้นหาการกระทำ สรุป ผู้ดำเนินการ...",
+                "Search action, summary, actor..."
+              )}
               value={search}
               onChange={(e) => {
                 setSearch(e.target.value);
@@ -130,7 +138,7 @@ export function AuditLogsPage() {
             />
             <Select
               allowClear
-              placeholder="Resource type"
+              placeholder={bi("ประเภททรัพยากร", "Resource type")}
               className="w-44"
               value={resourceType}
               onChange={(val) => {
@@ -162,7 +170,10 @@ export function AuditLogsPage() {
       />
 
       <Modal
-        title={`Audit Event: ${selectedLog?.action ?? ""}`}
+        title={bi(
+          `เหตุการณ์ระบบ: ${selectedLog?.action ?? ""}`,
+          `Audit Event: ${selectedLog?.action ?? ""}`
+        )}
         open={Boolean(selectedLog)}
         onCancel={() => setSelectedLog(null)}
         footer={null}
@@ -171,24 +182,24 @@ export function AuditLogsPage() {
         {selectedLog && (
           <div className="space-y-3 text-sm">
             <div>
-              <strong>Timestamp:</strong>{" "}
+              <strong>{bi("วัน-เวลา:", "Timestamp:")}</strong>{" "}
               {new Date(selectedLog.createdAt).toLocaleString()}
             </div>
             <div>
-              <strong>Actor:</strong>{" "}
+              <strong>{bi("ผู้ดำเนินการ:", "Actor:")}</strong>{" "}
               {selectedLog.actor
                 ? `${selectedLog.actor.name} (@${selectedLog.actor.username ?? "—"})`
                 : "System"}
             </div>
             <div>
-              <strong>Resource:</strong> {selectedLog.resourceType}{" "}
+              <strong>{bi("ทรัพยากร:", "Resource:")}</strong> {selectedLog.resourceType}{" "}
               {selectedLog.resourceId ? `(${selectedLog.resourceId})` : ""}
             </div>
             <div>
               <strong>IP Address:</strong> {selectedLog.ipAddress ?? "—"}
             </div>
             <div>
-              <strong>Summary:</strong> {selectedLog.summary}
+              <strong>{bi("สรุป:", "Summary:")}</strong> {selectedLog.summary}
             </div>
             <div>
               <strong>Metadata:</strong>

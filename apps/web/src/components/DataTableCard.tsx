@@ -1,6 +1,7 @@
 import { Card, Table } from "antd";
 import type { TableProps } from "antd";
 import type { ReactNode } from "react";
+import { useT } from "../i18n";
 import { useUiStore } from "../stores/ui.store";
 
 export interface DataTableCardProps<T extends object>
@@ -23,6 +24,7 @@ export function DataTableCard<T extends object>({
   ...tableProps
 }: DataTableCardProps<T>) {
   const tableDensity = useUiStore((s) => s.tableDensity);
+  const { t } = useT();
 
   const mergedPagination: TableProps<T>["pagination"] =
     pagination === false
@@ -30,7 +32,12 @@ export function DataTableCard<T extends object>({
       : {
           showSizeChanger: true,
           pageSizeOptions: [10, 20, 50, 100],
-          showTotal: (total, range) => `${range[0]}-${range[1]} of ${total}`,
+          showTotal: (total, range) =>
+            t("common.totalItems", {
+              start: range[0],
+              end: range[1],
+              total,
+            }),
           ...(typeof pagination === "object" ? pagination : {}),
         };
 

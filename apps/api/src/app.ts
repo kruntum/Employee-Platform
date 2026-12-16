@@ -7,15 +7,18 @@ import { csrfOriginMiddleware } from "./middleware/csrf-origin";
 import { errorHandler, notFoundHandler } from "./middleware/error-handler";
 import { requestIdMiddleware } from "./middleware/request-id";
 import { adminAccountRoutes, meRoutes } from "./modules/auth/auth.routes";
+import { attendanceRoutes } from "./modules/attendance/attendance.routes";
 import { auditLogsRoutes } from "./modules/audit-logs/audit-logs.routes";
 import { dashboardRoutes } from "./modules/dashboard/dashboard.routes";
 import { departmentsRoutes } from "./modules/departments/departments.routes";
+import { errorReportingRoutes } from "./modules/error-reporting/error-reporting.routes";
 import { membersRoutes } from "./modules/members/members.routes";
 import { notificationsRoutes } from "./modules/notifications/notifications.routes";
 import { permissionsRoutes } from "./modules/permissions/permissions.routes";
 import { positionsRoutes } from "./modules/positions/positions.routes";
 import { rolesRoutes } from "./modules/roles/roles.routes";
 import { settingsRoutes } from "./modules/settings/settings.routes";
+import { storageRoutes } from "./modules/storage/storage.routes";
 import { healthRoute } from "./routes/health";
 
 export type AppVariables = {
@@ -32,7 +35,7 @@ export function createApp() {
     "/api/*",
     cors({
       origin: env.corsOriginsList,
-      allowHeaders: ["Content-Type", "Authorization", "X-Request-Id"],
+      allowHeaders: ["Content-Type", "Authorization", "X-Request-Id", "Idempotency-Key"],
       allowMethods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
       credentials: true,
       maxAge: 600,
@@ -64,6 +67,13 @@ export function createApp() {
   app.route("/api/notifications", notificationsRoutes);
   app.route("/api/settings", settingsRoutes);
   app.route("/api/dashboard", dashboardRoutes);
+
+  // Operations Module: Error Reporting / Error Cost Analysis
+  app.route("/api/error-reports", errorReportingRoutes);
+
+  // Operations Module: Smart Attendance & Private Object Storage (MinIO + Sharp)
+  app.route("/api/attendance", attendanceRoutes);
+  app.route("/api/storage", storageRoutes);
 
   app.notFound(notFoundHandler);
   app.onError(errorHandler);

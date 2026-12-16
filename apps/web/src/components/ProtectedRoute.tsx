@@ -1,5 +1,5 @@
 import type { PermissionKey } from "@employee-platform/shared";
-import { Result, Spin } from "antd";
+import { Layout, Result, Spin } from "antd";
 import type { ReactNode } from "react";
 import { Navigate, useLocation } from "react-router";
 import { useCurrentUserQuery } from "../features/auth/useAuth";
@@ -18,9 +18,9 @@ export function ProtectedRoute({
 
   if (isLoading) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-slate-50">
+      <Layout className="flex min-h-screen items-center justify-center">
         <Spin size="large" />
-      </div>
+      </Layout>
     );
   }
 

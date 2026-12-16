@@ -24,10 +24,12 @@ import { EmploymentStatusTag } from "../components/EmploymentStatusTag";
 import { UserAccessDrawer } from "../components/UserAccessDrawer";
 import { useHasPermission } from "../features/auth/useAuth";
 import { useMemberQuery } from "../features/organization/useOrganization";
+import { useT } from "../i18n";
 
 export function EmployeeDetailPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const { bi } = useT();
   const [accessOpen, setAccessOpen] = useState(false);
   const canUpdate = useHasPermission(PERMISSIONS.MEMBER_UPDATE);
   const canViewRoles = useHasPermission(PERMISSIONS.ROLE_VIEW);
@@ -45,10 +47,10 @@ export function EmployeeDetailPage() {
     return (
       <Result
         status="404"
-        title="Employee not found"
+        title={bi("ไม่พบข้อมูลพนักงาน", "Employee not found")}
         extra={
           <Button type="primary" onClick={() => navigate("/employees")}>
-            Back to Employees
+            {bi("กลับไปหน้ารายชื่อพนักงาน", "Back to Employees")}
           </Button>
         }
       />
@@ -63,7 +65,7 @@ export function EmployeeDetailPage() {
             icon={<ArrowLeftOutlined />}
             onClick={() => navigate("/employees")}
           >
-            Employees
+            {bi("พนักงาน", "Employees")}
           </Button>
           <Avatar
             size={44}
@@ -88,7 +90,7 @@ export function EmployeeDetailPage() {
               icon={<SafetyCertificateOutlined />}
               onClick={() => setAccessOpen(true)}
             >
-              Manage Access
+              {bi("จัดการสิทธิ์", "Manage Access")}
             </Button>
           )}
           {canUpdate && (
@@ -97,56 +99,56 @@ export function EmployeeDetailPage() {
               icon={<EditOutlined />}
               onClick={() => navigate(`/employees/${member.id}/edit`)}
             >
-              Edit Employee
+              {bi("แก้ไขข้อมูล", "Edit Employee")}
             </Button>
           )}
         </Space>
       </div>
 
-      <Card title="Employment & Profile Details">
+      <Card title={bi("ข้อมูลพนักงานและการจ้างงาน", "Employment & Profile Details")}>
         <Descriptions column={{ xs: 1, sm: 2 }} bordered size="small">
-          <Descriptions.Item label="Employee Code">
+          <Descriptions.Item label={bi("รหัสพนักงาน (HR ID)", "Employee Code")}>
             <CodeTag>{member.employeeCode}</CodeTag>
           </Descriptions.Item>
-          <Descriptions.Item label="Employment Status">
+          <Descriptions.Item label={bi("สถานะการทำงาน", "Employment Status")}>
             <EmploymentStatusTag status={member.employmentStatus} />
           </Descriptions.Item>
-          <Descriptions.Item label="Full Name">
+          <Descriptions.Item label={bi("ชื่อ-นามสกุล", "Full Name")}>
             {member.firstName} {member.lastName}
           </Descriptions.Item>
-          <Descriptions.Item label="Nickname">
+          <Descriptions.Item label={bi("ชื่อเล่น", "Nickname")}>
             {member.nickname ?? "—"}
           </Descriptions.Item>
-          <Descriptions.Item label="Department">
+          <Descriptions.Item label={bi("แผนก / ทีม", "Department")}>
             {member.department.name} ({member.department.code})
           </Descriptions.Item>
-          <Descriptions.Item label="Position">
+          <Descriptions.Item label={bi("ตำแหน่ง", "Position")}>
             {member.position.name} ({member.position.code})
           </Descriptions.Item>
-          <Descriptions.Item label="Email">{member.email}</Descriptions.Item>
-          <Descriptions.Item label="Phone">
+          <Descriptions.Item label={bi("อีเมล", "Email")}>{member.email}</Descriptions.Item>
+          <Descriptions.Item label={bi("เบอร์โทรศัพท์", "Phone")}>
             {member.phone ?? "—"}
           </Descriptions.Item>
-          <Descriptions.Item label="Hire Date">
+          <Descriptions.Item label={bi("วันที่เริ่มงาน", "Hire Date")}>
             {member.hireDate}
           </Descriptions.Item>
-          <Descriptions.Item label="Resigned / End Date">
+          <Descriptions.Item label={bi("วันที่ลาออก / พ้นสภาพ", "Resigned / End Date")}>
             {member.resignedAt ?? "—"}
           </Descriptions.Item>
         </Descriptions>
       </Card>
 
-      <Card title="Login Account & Access">
+      <Card title={bi("บัญชีเข้าสู่ระบบและบทบาท", "Login Account & Access")}>
         <Descriptions column={{ xs: 1, sm: 2 }} bordered size="small">
-          <Descriptions.Item label="Username">
+          <Descriptions.Item label={bi("ชื่อผู้ใช้", "Username")}>
             <CodeTag>{member.username ?? "—"}</CodeTag>
           </Descriptions.Item>
-          <Descriptions.Item label="Login Status">
+          <Descriptions.Item label={bi("สถานะบัญชี", "Login Status")}>
             <Tag color={member.isActive ? "green" : "default"}>
-              {member.isActive ? "Enabled" : "Disabled"}
+              {member.isActive ? bi("เปิดใช้งาน", "Enabled") : bi("ปิดใช้งาน", "Disabled")}
             </Tag>
           </Descriptions.Item>
-          <Descriptions.Item label="Assigned Roles" span={2}>
+          <Descriptions.Item label={bi("บทบาทที่ได้รับ", "Assigned Roles")} span={2}>
             <Space wrap size={[4, 4]}>
               {member.roles.map((r) => (
                 <Tag

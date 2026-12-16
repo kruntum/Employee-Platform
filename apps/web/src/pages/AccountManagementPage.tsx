@@ -33,6 +33,7 @@ import {
   useRevokeAccountSessionsMutation,
   useUpdateAccountMutation,
 } from "../features/auth/useAuth";
+import { useT } from "../i18n";
 
 interface CreateFormValues {
   username: string;
@@ -52,6 +53,7 @@ interface EditFormValues {
 
 export function AccountManagementPage() {
   const { message } = AntdApp.useApp();
+  const { bi } = useT();
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(20);
   const [search, setSearch] = useState("");
@@ -83,12 +85,16 @@ export function AccountManagementPage() {
   const handleCreate = async (values: CreateFormValues) => {
     try {
       await createMutation.mutateAsync(values);
-      message.success(`Account '${values.username}' created`);
+      message.success(
+        bi(`สร้างบัญชี '${values.username}' เรียบร้อยแล้ว`, `Account '${values.username}' created`)
+      );
       setCreateOpen(false);
       createForm.resetFields();
     } catch (err) {
       message.error(
-        err instanceof Error ? err.message : "Failed to create account"
+        err instanceof Error
+          ? err.message
+          : bi("สร้างบัญชีไม่สำเร็จ", "Failed to create account")
       );
     }
   };
@@ -117,12 +123,14 @@ export function AccountManagementPage() {
           ...(values.password ? { password: values.password } : {}),
         },
       });
-      message.success("Account updated");
+      message.success(bi("อัปเดตบัญชีผู้ใช้เรียบร้อยแล้ว", "Account updated"));
       setEditingAccount(null);
       editForm.resetFields();
     } catch (err) {
       message.error(
-        err instanceof Error ? err.message : "Failed to update account"
+        err instanceof Error
+          ? err.message
+          : bi("อัปเดตบัญชีไม่สำเร็จ", "Failed to update account")
       );
     }
   };
@@ -131,34 +139,39 @@ export function AccountManagementPage() {
     try {
       const res = await revokeMutation.mutateAsync(record.id);
       message.success(
-        `Revoked ${res.data.revokedCount} active session(s) for ${record.username}`
+        bi(
+          `ยกเลิกเซสชันของ ${record.username} จำนวน ${res.data.revokedCount} เซสชันแล้ว`,
+          `Revoked ${res.data.revokedCount} active session(s) for ${record.username}`
+        )
       );
     } catch (err) {
       message.error(
-        err instanceof Error ? err.message : "Failed to revoke sessions"
+        err instanceof Error
+          ? err.message
+          : bi("ยกเลิกเซสชันไม่สำเร็จ", "Failed to revoke sessions")
       );
     }
   };
 
   const columns: ColumnsType<AdminAccountItem> = [
     {
-      title: "Username",
+      title: bi("ชื่อผู้ใช้", "Username"),
       dataIndex: "username",
       key: "username",
       render: (val: string | null) => <CodeTag>{val ?? "—"}</CodeTag>,
     },
     {
-      title: "Full Name",
+      title: bi("ชื่อ-นามสกุล", "Full Name"),
       dataIndex: "name",
       key: "name",
     },
     {
-      title: "Email",
+      title: bi("อีเมล", "Email"),
       dataIndex: "email",
       key: "email",
     },
     {
-      title: "Roles",
+      title: bi("บทบาท", "Roles"),
       dataIndex: "roles",
       key: "roles",
       render: (roles: AdminAccountItem["roles"]) => (
@@ -175,17 +188,17 @@ export function AccountManagementPage() {
       ),
     },
     {
-      title: "Status",
+      title: bi("สถานะ", "Status"),
       dataIndex: "isActive",
       key: "isActive",
       render: (isActive: boolean) => (
         <Tag color={isActive ? "green" : "default"}>
-          {isActive ? "Active" : "Deactivated"}
+          {isActive ? bi("ใช้งานอยู่", "Active") : bi("ปิดใช้งาน", "Deactivated")}
         </Tag>
       ),
     },
     {
-      title: "Actions",
+      title: bi("จัดการ", "Actions"),
       key: "actions",
       fixed: "right",
       render: (_, record) => (
@@ -196,7 +209,7 @@ export function AccountManagementPage() {
               icon={<SafetyCertificateOutlined />}
               onClick={() => setAccessTarget(record)}
             >
-              Access
+              {bi("สิทธิ์", "Access")}
             </Button>
           )}
           {canUpdate && (
@@ -206,15 +219,18 @@ export function AccountManagementPage() {
                 icon={<EditOutlined />}
                 onClick={() => openEditModal(record)}
               >
-                Edit
+                {bi("แก้ไข", "Edit")}
               </Button>
               <Popconfirm
-                title="Force logout this user?"
-                description="All active sessions for this account will be revoked immediately."
+                title={bi("บังคับออกจากระบบผู้ใช้นี้?", "Force logout this user?")}
+                description={bi(
+                  "เซสชันทั้งหมดของบัญชีนี้จะถูกยกเลิกทันที",
+                  "All active sessions for this account will be revoked immediately."
+                )}
                 onConfirm={() => void handleRevokeSessions(record)}
               >
                 <Button size="small" danger icon={<DisconnectOutlined />}>
-                  Revoke Sessions
+                  {bi("ยกเลิกเซสชัน", "Revoke Sessions")}
                 </Button>
               </Popconfirm>
             </>
@@ -227,8 +243,11 @@ export function AccountManagementPage() {
   return (
     <div className="flex h-full min-h-0 flex-col gap-3">
       <PageHeader
-        title="Account Provisioning"
-        subtitle="Manage company login accounts, status, and active sessions"
+        title={bi("บัญชีผู้ใช้เข้าสู่ระบบ", "Account Provisioning")}
+        subtitle={bi(
+          "จัดการบัญชีเข้าสู่ระบบ สถานะการใช้งาน และเซสชันของพนักงาน",
+          "Manage company login accounts, status, and active sessions"
+        )}
         extra={
           canCreate && (
             <Button
@@ -236,7 +255,7 @@ export function AccountManagementPage() {
               icon={<PlusOutlined />}
               onClick={() => setCreateOpen(true)}
             >
-              Provision Account
+              {bi("สร้างบัญชีผู้ใช้", "Provision Account")}
             </Button>
           )
         }
@@ -252,7 +271,10 @@ export function AccountManagementPage() {
             allowClear
             className="max-w-sm"
             prefix={<SearchOutlined className="text-slate-400" />}
-            placeholder="Search username, name, or email..."
+            placeholder={bi(
+              "ค้นหาชื่อผู้ใช้ ชื่อ หรืออีเมล...",
+              "Search username, name, or email..."
+            )}
             value={search}
             onChange={(e) => {
               setSearch(e.target.value);
@@ -272,7 +294,7 @@ export function AccountManagementPage() {
       />
 
       <Modal
-        title="Provision New Account"
+        title={bi("สร้างบัญชีผู้ใช้ใหม่", "Provision New Account")}
         open={createOpen}
         onCancel={() => setCreateOpen(false)}
         onOk={() => createForm.submit()}
@@ -286,46 +308,46 @@ export function AccountManagementPage() {
           onFinish={(values) => void handleCreate(values)}
         >
           <Form.Item
-            label="Username"
+            label={bi("ชื่อผู้ใช้ (Username)", "Username")}
             name="username"
             rules={[
-              { required: true, message: "Username is required" },
-              { min: 3, message: "Minimum 3 characters" },
+              { required: true, message: bi("กรุณากรอกชื่อผู้ใช้", "Username is required") },
+              { min: 3, message: bi("อย่างน้อย 3 ตัวอักษร", "Minimum 3 characters") },
             ]}
           >
             <Input placeholder="e.g. somchai.k" />
           </Form.Item>
           <Form.Item
-            label="Full Name"
+            label={bi("ชื่อ-นามสกุล", "Full Name")}
             name="name"
-            rules={[{ required: true, message: "Full name is required" }]}
+            rules={[{ required: true, message: bi("กรุณากรอกชื่อ-นามสกุล", "Full name is required") }]}
           >
             <Input placeholder="e.g. Somchai K." />
           </Form.Item>
           <Form.Item
-            label="Company Email"
+            label={bi("อีเมลบริษัท", "Company Email")}
             name="email"
             rules={[
-              { required: true, message: "Email is required" },
-              { type: "email", message: "Invalid email" },
+              { required: true, message: bi("กรุณากรอกอีเมล", "Email is required") },
+              { type: "email", message: bi("รูปแบบอีเมลไม่ถูกต้อง", "Invalid email") },
             ]}
           >
             <Input placeholder="e.g. somchai@company.local" />
           </Form.Item>
           <Form.Item
-            label="Initial Password"
+            label={bi("รหัสผ่านเริ่มต้น", "Initial Password")}
             name="password"
             rules={[
-              { required: true, message: "Password is required" },
-              { min: 8, message: "Minimum 8 characters" },
+              { required: true, message: bi("กรุณากรอกรหัสผ่าน", "Password is required") },
+              { min: 8, message: bi("อย่างน้อย 8 ตัวอักษร", "Minimum 8 characters") },
             ]}
           >
-            <Input.Password placeholder="At least 8 characters" />
+            <Input.Password placeholder={bi("อย่างน้อย 8 ตัวอักษร", "At least 8 characters")} />
           </Form.Item>
           <Form.Item
-            label="Roles"
+            label={bi("บทบาท", "Roles")}
             name="roleCodes"
-            rules={[{ required: true, message: "Select at least one role" }]}
+            rules={[{ required: true, message: bi("กรุณาเลือกอย่างน้อย 1 บทบาท", "Select at least one role") }]}
           >
             <Select
               mode="multiple"
@@ -339,7 +361,10 @@ export function AccountManagementPage() {
       </Modal>
 
       <Modal
-        title={`Edit Account: ${editingAccount?.username ?? ""}`}
+        title={bi(
+          `แก้ไขบัญชีผู้ใช้: ${editingAccount?.username ?? ""}`,
+          `Edit Account: ${editingAccount?.username ?? ""}`
+        )}
         open={Boolean(editingAccount)}
         onCancel={() => setEditingAccount(null)}
         onOk={() => editForm.submit()}
@@ -352,41 +377,51 @@ export function AccountManagementPage() {
           onFinish={(values) => void handleEdit(values)}
         >
           <Form.Item
-            label="Username"
+            label={bi("ชื่อผู้ใช้ (Username)", "Username")}
             name="username"
             rules={[{ required: true }, { min: 3 }]}
           >
             <Input />
           </Form.Item>
-          <Form.Item label="Full Name" name="name" rules={[{ required: true }]}>
+          <Form.Item label={bi("ชื่อ-นามสกุล", "Full Name")} name="name" rules={[{ required: true }]}>
             <Input />
           </Form.Item>
           <Form.Item
-            label="Email"
+            label={bi("อีเมล", "Email")}
             name="email"
             rules={[{ required: true }, { type: "email" }]}
           >
             <Input />
           </Form.Item>
           <Form.Item
-            label="Reset Password (optional)"
+            label={bi("รีเซ็ตรหัสผ่าน (ไม่บังคับ)", "Reset Password (optional)")}
             name="password"
             rules={[
               {
                 validator: (_, val: string | undefined) =>
                   !val || val.length >= 8
                     ? Promise.resolve()
-                    : Promise.reject(new Error("Minimum 8 characters")),
+                    : Promise.reject(
+                        new Error(bi("อย่างน้อย 8 ตัวอักษร", "Minimum 8 characters"))
+                      ),
               },
             ]}
           >
-            <Input.Password placeholder="Leave blank to keep current password" />
+            <Input.Password
+              placeholder={bi(
+                "เว้นว่างหากไม่ต้องการเปลี่ยนรหัสผ่าน",
+                "Leave blank to keep current password"
+              )}
+            />
           </Form.Item>
           <Form.Item
-            label="Account Active"
+            label={bi("เปิดใช้งานบัญชี", "Account Active")}
             name="isActive"
             valuePropName="checked"
-            extra="Deactivating immediately revokes all active sessions."
+            extra={bi(
+              "หากปิดใช้งาน ระบบจะยกเลิกเซสชันที่เข้าสู่ระบบอยู่ทั้งหมดทันที",
+              "Deactivating immediately revokes all active sessions."
+            )}
           >
             <Switch />
           </Form.Item>

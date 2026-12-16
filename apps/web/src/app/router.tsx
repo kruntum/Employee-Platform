@@ -9,7 +9,9 @@ import {
 } from "react-router";
 import { GuestOnlyRoute } from "../components/GuestOnlyRoute";
 import { ProtectedRoute } from "../components/ProtectedRoute";
+import { getDefaultHomePath } from "../features/attendance/device";
 import { AppShellLayout } from "../layouts/AppShellLayout";
+import { MobileShellLayout } from "../layouts/MobileShellLayout";
 
 const LoginPage = lazy(() =>
   import("../pages/LoginPage").then((m) => ({ default: m.LoginPage }))
@@ -70,6 +72,51 @@ const PermissionsPage = lazy(() =>
     default: m.PermissionsPage,
   }))
 );
+const ErrorReportsPage = lazy(() =>
+  import("../pages/ErrorReportsPage").then((m) => ({
+    default: m.ErrorReportsPage,
+  }))
+);
+const ExportJobsPage = lazy(() =>
+  import("../pages/ExportJobsPage").then((m) => ({
+    default: m.ExportJobsPage,
+  }))
+);
+const ErrorAnalyticsPage = lazy(() =>
+  import("../pages/ErrorAnalyticsPage").then((m) => ({
+    default: m.ErrorAnalyticsPage,
+  }))
+);
+const ErrorImportPage = lazy(() =>
+  import("../pages/ErrorImportPage").then((m) => ({
+    default: m.ErrorImportPage,
+  }))
+);
+const AttendanceAdminPage = lazy(() =>
+  import("../pages/AttendanceAdminPage").then((m) => ({
+    default: m.AttendanceAdminPage,
+  }))
+);
+const CompanySitesPage = lazy(() =>
+  import("../pages/CompanySitesPage").then((m) => ({
+    default: m.CompanySitesPage,
+  }))
+);
+const MobileAttendancePage = lazy(() =>
+  import("../pages/mobile/MobileAttendancePage").then((m) => ({
+    default: m.MobileAttendancePage,
+  }))
+);
+const MobileHistoryPage = lazy(() =>
+  import("../pages/mobile/MobileHistoryPage").then((m) => ({
+    default: m.MobileHistoryPage,
+  }))
+);
+const MobileAccountPage = lazy(() =>
+  import("../pages/mobile/MobileAccountPage").then((m) => ({
+    default: m.MobileAccountPage,
+  }))
+);
 
 function PageLoader() {
   return (
@@ -91,6 +138,25 @@ function ProtectedShell() {
   );
 }
 
+function MobileProtectedShell() {
+  return (
+    <ProtectedRoute>
+      <MobileShellLayout>
+        <Suspense fallback={<PageLoader />}>
+          <Outlet />
+        </Suspense>
+      </MobileShellLayout>
+    </ProtectedRoute>
+  );
+}
+
+function HomeEntry() {
+  if (getDefaultHomePath() === "/m/attendance") {
+    return <Navigate to="/m/attendance" replace />;
+  }
+  return <DashboardPage />;
+}
+
 const router = createBrowserRouter([
   {
     path: "/login",
@@ -107,7 +173,7 @@ const router = createBrowserRouter([
     children: [
       {
         path: "/",
-        element: <DashboardPage />,
+        element: <HomeEntry />,
       },
       {
         path: "/employees",
@@ -158,6 +224,56 @@ const router = createBrowserRouter([
         ),
       },
       {
+        path: "/operations/error-reports",
+        element: (
+          <ProtectedRoute requiredPermission={PERMISSIONS.ERROR_RECORD_VIEW}>
+            <ErrorReportsPage />
+          </ProtectedRoute>
+        ),
+      },
+      {
+        path: "/operations/export-jobs",
+        element: (
+          <ProtectedRoute requiredPermission={PERMISSIONS.ERROR_RECORD_VIEW}>
+            <ExportJobsPage />
+          </ProtectedRoute>
+        ),
+      },
+      {
+        path: "/operations/error-analytics",
+        element: (
+          <ProtectedRoute
+            requiredPermission={PERMISSIONS.ERROR_RECORD_COST_VIEW}
+          >
+            <ErrorAnalyticsPage />
+          </ProtectedRoute>
+        ),
+      },
+      {
+        path: "/operations/error-import",
+        element: (
+          <ProtectedRoute requiredPermission={PERMISSIONS.ERROR_RECORD_IMPORT}>
+            <ErrorImportPage />
+          </ProtectedRoute>
+        ),
+      },
+      {
+        path: "/operations/attendance",
+        element: (
+          <ProtectedRoute requiredPermission={PERMISSIONS.ATTENDANCE_MANAGE}>
+            <AttendanceAdminPage />
+          </ProtectedRoute>
+        ),
+      },
+      {
+        path: "/operations/sites",
+        element: (
+          <ProtectedRoute requiredPermission={PERMISSIONS.ATTENDANCE_MANAGE}>
+            <CompanySitesPage />
+          </ProtectedRoute>
+        ),
+      },
+      {
         path: "/accounts",
         element: (
           <ProtectedRoute requiredPermission={PERMISSIONS.MEMBER_VIEW}>
@@ -200,6 +316,36 @@ const router = createBrowserRouter([
       {
         path: "/profile",
         element: <ProfileSessionsPage />,
+      },
+    ],
+  },
+  {
+    path: "/m",
+    element: <MobileProtectedShell />,
+    children: [
+      {
+        index: true,
+        element: <Navigate to="/m/attendance" replace />,
+      },
+      {
+        path: "attendance",
+        element: (
+          <ProtectedRoute requiredPermission={PERMISSIONS.ATTENDANCE_VIEW}>
+            <MobileAttendancePage />
+          </ProtectedRoute>
+        ),
+      },
+      {
+        path: "history",
+        element: (
+          <ProtectedRoute requiredPermission={PERMISSIONS.ATTENDANCE_VIEW}>
+            <MobileHistoryPage />
+          </ProtectedRoute>
+        ),
+      },
+      {
+        path: "account",
+        element: <MobileAccountPage />,
       },
     ],
   },

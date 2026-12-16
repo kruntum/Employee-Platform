@@ -2,12 +2,19 @@ import {
   ApartmentOutlined,
   AppstoreOutlined,
   AuditOutlined,
+  BarChartOutlined,
+  ClockCircleOutlined,
+  CloudUploadOutlined,
   ColumnHeightOutlined,
+  ContainerOutlined,
+  EnvironmentOutlined,
+  ExclamationCircleOutlined,
   IdcardOutlined,
   KeyOutlined,
   LogoutOutlined,
   MenuFoldOutlined,
   MenuUnfoldOutlined,
+  MobileOutlined,
   SafetyCertificateOutlined,
   SettingOutlined,
   TeamOutlined,
@@ -24,17 +31,21 @@ import {
   Space,
   Tooltip,
   Typography,
+  theme,
 } from "antd";
 import type { MenuProps } from "antd";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { useLocation, useNavigate } from "react-router";
 import { HealthStatusBadge } from "../components/HealthStatusBadge";
+import { LanguageSwitcher } from "../components/LanguageSwitcher";
 import { NotificationBell } from "../components/NotificationBell";
+import { ThemeSwitcher } from "../components/ThemeSwitcher";
 import {
   useCurrentUserQuery,
   useHasPermission,
   useLogoutMutation,
 } from "../features/auth/useAuth";
+import { useT, type TranslationKey } from "../i18n";
 import { useUiStore, type TableDensity } from "../stores/ui.store";
 
 const { Header, Sider, Content } = Layout;
@@ -44,40 +55,64 @@ interface AppShellLayoutProps {
 }
 
 const ORG_GROUP_KEY = "group:organization";
+const OPERATIONS_GROUP_KEY = "group:operations";
 const ACCESS_GROUP_KEY = "group:access";
 
-function getBreadcrumbItems(pathname: string): Array<{ title: string }> {
-  if (pathname === "/") return [{ title: "Dashboard" }];
+function getBreadcrumbKeys(pathname: string): TranslationKey[] {
+  if (pathname === "/") return ["nav.dashboard"];
   if (pathname.startsWith("/employees/new"))
-    return [{ title: "Organization" }, { title: "Add Employee" }];
+    return ["nav.organization", "nav.addEmployee"];
   if (pathname.endsWith("/edit"))
-    return [{ title: "Organization" }, { title: "Edit Employee" }];
+    return ["nav.organization", "nav.editEmployee"];
   if (pathname.startsWith("/employees/"))
-    return [{ title: "Organization" }, { title: "Employee Detail" }];
+    return ["nav.organization", "nav.employeeDetail"];
   if (pathname.startsWith("/employees"))
-    return [{ title: "Organization" }, { title: "Employees" }];
+    return ["nav.organization", "nav.employees"];
   if (pathname.startsWith("/departments"))
-    return [{ title: "Organization" }, { title: "Departments" }];
+    return ["nav.organization", "nav.departments"];
   if (pathname.startsWith("/positions"))
-    return [{ title: "Organization" }, { title: "Positions" }];
+    return ["nav.organization", "nav.positions"];
+  if (pathname.startsWith("/operations/error-reports"))
+    return ["nav.operations", "nav.errorReports"];
+  if (pathname.startsWith("/operations/export-jobs"))
+    return ["nav.operations", "nav.exportJobs"];
+  if (pathname.startsWith("/operations/error-analytics"))
+    return ["nav.operations", "nav.errorAnalytics"];
+  if (pathname.startsWith("/operations/error-import"))
+    return ["nav.operations", "nav.errorImport"];
+  if (pathname.startsWith("/operations/attendance"))
+    return ["nav.operations", "nav.attendanceAdmin"];
+  if (pathname.startsWith("/operations/sites"))
+    return ["nav.operations", "nav.attendanceSites"];
   if (pathname.startsWith("/accounts"))
-    return [{ title: "Access & Security" }, { title: "Login Accounts" }];
+    return ["nav.accessSecurity", "nav.accounts"];
   if (pathname.startsWith("/roles"))
-    return [{ title: "Access & Security" }, { title: "Roles" }];
+    return ["nav.accessSecurity", "nav.roles"];
   if (pathname.startsWith("/permissions"))
-    return [{ title: "Access & Security" }, { title: "Permissions" }];
+    return ["nav.accessSecurity", "nav.permissions"];
   if (pathname.startsWith("/audit-logs"))
-    return [{ title: "Access & Security" }, { title: "Audit Logs" }];
-  if (pathname.startsWith("/settings")) return [{ title: "System Settings" }];
-  if (pathname.startsWith("/profile"))
-    return [{ title: "My Profile & Sessions" }];
-  return [{ title: "Overview" }];
+    return ["nav.accessSecurity", "nav.auditLogs"];
+  if (pathname.startsWith("/settings")) return ["nav.settings"];
+  if (pathname.startsWith("/profile")) return ["nav.profile"];
+  return ["nav.overview"];
 }
 
 function getSelectedNavKey(pathname: string): string {
   if (pathname.startsWith("/employees")) return "/employees";
   if (pathname.startsWith("/departments")) return "/departments";
   if (pathname.startsWith("/positions")) return "/positions";
+  if (pathname.startsWith("/operations/error-reports"))
+    return "/operations/error-reports";
+  if (pathname.startsWith("/operations/export-jobs"))
+    return "/operations/export-jobs";
+  if (pathname.startsWith("/operations/error-analytics"))
+    return "/operations/error-analytics";
+  if (pathname.startsWith("/operations/error-import"))
+    return "/operations/error-import";
+  if (pathname.startsWith("/operations/attendance"))
+    return "/operations/attendance";
+  if (pathname.startsWith("/operations/sites"))
+    return "/operations/sites";
   if (pathname.startsWith("/accounts")) return "/accounts";
   if (pathname.startsWith("/roles")) return "/roles";
   if (pathname.startsWith("/permissions")) return "/permissions";
@@ -95,6 +130,9 @@ function getParentGroupKey(pathname: string): string | null {
   ) {
     return ORG_GROUP_KEY;
   }
+  if (pathname.startsWith("/operations/")) {
+    return OPERATIONS_GROUP_KEY;
+  }
   if (
     pathname.startsWith("/accounts") ||
     pathname.startsWith("/roles") ||
@@ -109,6 +147,7 @@ function getParentGroupKey(pathname: string): string | null {
 export function AppShellLayout({ children }: AppShellLayoutProps) {
   const { sidebarCollapsed, toggleSidebar, tableDensity, setTableDensity } =
     useUiStore();
+  const { t } = useT();
   const navigate = useNavigate();
   const location = useLocation();
   const { data: me } = useCurrentUserQuery();
@@ -120,6 +159,13 @@ export function AppShellLayout({ children }: AppShellLayoutProps) {
   const canViewPerms = useHasPermission(PERMISSIONS.PERMISSION_VIEW);
   const canViewAudit = useHasPermission(PERMISSIONS.AUDIT_LOG_VIEW);
   const canManageSettings = useHasPermission(PERMISSIONS.SYSTEM_SETTINGS);
+  const canViewErrors = useHasPermission(PERMISSIONS.ERROR_RECORD_VIEW);
+  const canViewErrorAnalytics = useHasPermission(
+    PERMISSIONS.ERROR_RECORD_COST_VIEW
+  );
+  const canImportErrors = useHasPermission(PERMISSIONS.ERROR_RECORD_IMPORT);
+  const canViewAttendance = useHasPermission(PERMISSIONS.ATTENDANCE_VIEW);
+  const canManageAttendance = useHasPermission(PERMISSIONS.ATTENDANCE_MANAGE);
   const logoutMutation = useLogoutMutation();
 
   const [openKeys, setOpenKeys] = useState<string[]>(() => {
@@ -147,25 +193,25 @@ export function AppShellLayout({ children }: AppShellLayoutProps) {
       {
         key: "/",
         icon: <AppstoreOutlined />,
-        label: "Dashboard",
+        label: t("nav.dashboard"),
       },
     ];
 
     const orgChildren: NonNullable<MenuProps["items"]> = [
       ...(canViewMembers
-        ? [{ key: "/employees", icon: <TeamOutlined />, label: "Employees" }]
+        ? [{ key: "/employees", icon: <TeamOutlined />, label: t("nav.employees") }]
         : []),
       ...(canViewDepts
         ? [
             {
               key: "/departments",
               icon: <ApartmentOutlined />,
-              label: "Departments",
+              label: t("nav.departments"),
             },
           ]
         : []),
       ...(canViewPositions
-        ? [{ key: "/positions", icon: <IdcardOutlined />, label: "Positions" }]
+        ? [{ key: "/positions", icon: <IdcardOutlined />, label: t("nav.positions") }]
         : []),
     ];
 
@@ -173,8 +219,75 @@ export function AppShellLayout({ children }: AppShellLayoutProps) {
       items.push({
         key: ORG_GROUP_KEY,
         icon: <TeamOutlined />,
-        label: "Organization",
+        label: t("nav.organization"),
         children: orgChildren,
+      });
+    }
+
+    const operationsChildren: NonNullable<MenuProps["items"]> = [
+      ...(canViewAttendance
+        ? [
+            {
+              key: "/m/attendance",
+              icon: <MobileOutlined />,
+              label: t("nav.attendanceMobile"),
+            },
+          ]
+        : []),
+      ...(canManageAttendance
+        ? [
+            {
+              key: "/operations/attendance",
+              icon: <ClockCircleOutlined />,
+              label: t("nav.attendanceAdmin"),
+            },
+            {
+              key: "/operations/sites",
+              icon: <EnvironmentOutlined />,
+              label: t("nav.attendanceSites"),
+            },
+          ]
+        : []),
+      ...(canViewErrors
+        ? [
+            {
+              key: "/operations/error-reports",
+              icon: <ExclamationCircleOutlined />,
+              label: t("nav.errorReports"),
+            },
+            {
+              key: "/operations/export-jobs",
+              icon: <ContainerOutlined />,
+              label: t("nav.exportJobs"),
+            },
+          ]
+        : []),
+      ...(canViewErrorAnalytics
+        ? [
+            {
+              key: "/operations/error-analytics",
+              icon: <BarChartOutlined />,
+              label: t("nav.errorAnalytics"),
+            },
+          ]
+        : []),
+      ...(canImportErrors
+        ? [
+            {
+              key: "/operations/error-import",
+              icon: <CloudUploadOutlined />,
+              label: t("nav.errorImport"),
+            },
+          ]
+        : []),
+    ];
+
+    if (operationsChildren.length > 0) {
+      items.push({
+        key: OPERATIONS_GROUP_KEY,
+        icon: <ExclamationCircleOutlined />,
+        label: t("nav.operations"),
+        children: operationsChildren,
       });
     }
 
@@ -184,7 +297,7 @@ export function AppShellLayout({ children }: AppShellLayoutProps) {
             {
               key: "/accounts",
               icon: <UserOutlined />,
-              label: "Login Accounts",
+              label: t("nav.accounts"),
             },
           ]
         : []),
@@ -193,7 +306,7 @@ export function AppShellLayout({ children }: AppShellLayoutProps) {
             {
               key: "/roles",
               icon: <SafetyCertificateOutlined />,
-              label: "Roles",
+              label: t("nav.roles"),
             },
           ]
         : []),
@@ -202,7 +315,7 @@ export function AppShellLayout({ children }: AppShellLayoutProps) {
             {
               key: "/permissions",
               icon: <KeyOutlined />,
-              label: "Permissions",
+              label: t("nav.permissions"),
             },
           ]
         : []),
@@ -211,7 +324,7 @@ export function AppShellLayout({ children }: AppShellLayoutProps) {
             {
               key: "/audit-logs",
               icon: <AuditOutlined />,
-              label: "Audit Logs",
+              label: t("nav.auditLogs"),
             },
           ]
         : []),
@@ -221,7 +334,7 @@ export function AppShellLayout({ children }: AppShellLayoutProps) {
       items.push({
         key: ACCESS_GROUP_KEY,
         icon: <SafetyCertificateOutlined />,
-        label: "Access & Security",
+        label: t("nav.accessSecurity"),
         children: accessChildren,
       });
     }
@@ -230,12 +343,13 @@ export function AppShellLayout({ children }: AppShellLayoutProps) {
       items.push({
         key: "/settings",
         icon: <SettingOutlined />,
-        label: "System Settings",
+        label: t("nav.settings"),
       });
     }
 
     return items;
   }, [
+    t,
     canViewMembers,
     canViewDepts,
     canViewPositions,
@@ -243,22 +357,27 @@ export function AppShellLayout({ children }: AppShellLayoutProps) {
     canViewPerms,
     canViewAudit,
     canManageSettings,
+    canViewErrors,
+    canViewErrorAnalytics,
+    canImportErrors,
+    canViewAttendance,
+    canManageAttendance,
   ]);
 
   const densityMenuItems: MenuProps["items"] = [
     {
       key: "small",
-      label: "Compact",
+      label: t("common.density.compact"),
       onClick: () => setTableDensity("small" as TableDensity),
     },
     {
       key: "middle",
-      label: "Standard",
+      label: t("common.density.standard"),
       onClick: () => setTableDensity("middle" as TableDensity),
     },
     {
       key: "large",
-      label: "Comfortable",
+      label: t("common.density.comfortable"),
       onClick: () => setTableDensity("large" as TableDensity),
     },
   ];
@@ -267,14 +386,14 @@ export function AppShellLayout({ children }: AppShellLayoutProps) {
     {
       key: "profile",
       icon: <UserOutlined />,
-      label: "Profile & Sessions",
+      label: t("nav.profile"),
       onClick: () => navigate("/profile"),
     },
     { type: "divider" },
     {
       key: "logout",
       icon: <LogoutOutlined />,
-      label: "Sign Out",
+      label: t("nav.signOut"),
       danger: true,
       onClick: () => void handleLogout(),
     },
@@ -288,6 +407,8 @@ export function AppShellLayout({ children }: AppShellLayoutProps) {
         ? "p-4"
         : "p-6";
   const siderWidth = tableDensity === "small" ? 216 : 236;
+  const { token } = theme.useToken();
+  const themeMode = useUiStore((s) => s.themeMode);
   const brandHeightClass =
     tableDensity === "small"
       ? "h-12"
@@ -303,19 +424,25 @@ export function AppShellLayout({ children }: AppShellLayoutProps) {
         trigger={null}
         breakpoint="lg"
         width={siderWidth}
-        theme="light"
-        className="h-screen overflow-y-auto border-r border-slate-200"
+        theme={themeMode}
+        className="h-screen overflow-y-auto"
+        style={{
+          background: token.colorBgContainer,
+          borderInlineEnd: `1px solid ${token.colorBorderSecondary}`,
+        }}
       >
         <div
-          className={`flex ${brandHeightClass} items-center justify-center border-b border-slate-200 px-3`}
+          className={`flex ${brandHeightClass} items-center justify-center px-3`}
+          style={{ borderBottom: `1px solid ${token.colorBorderSecondary}` }}
         >
-          <Typography.Text strong className="truncate text-base text-slate-800">
+          <Typography.Text strong className="truncate text-base">
             {sidebarCollapsed ? "EP" : "Employee Platform"}
           </Typography.Text>
         </div>
 
         <Menu
           mode="inline"
+          theme={themeMode}
           selectedKeys={selectedKey ? [selectedKey] : []}
           {...(!sidebarCollapsed
             ? {
@@ -324,6 +451,7 @@ export function AppShellLayout({ children }: AppShellLayoutProps) {
               }
             : {})}
           items={navItems}
+          style={{ borderInlineEnd: 0, background: "transparent" }}
           onClick={({ key }) => {
             if (key.startsWith("/")) {
               navigate(key);
@@ -333,7 +461,13 @@ export function AppShellLayout({ children }: AppShellLayoutProps) {
       </Sider>
 
       <Layout className="flex h-screen min-w-0 flex-col overflow-hidden">
-        <Header className="flex shrink-0 items-center justify-between gap-3 border-b border-slate-200 bg-white px-4">
+        <Header
+          className="flex shrink-0 items-center justify-between gap-3 px-4"
+          style={{
+            background: token.colorBgContainer,
+            borderBottom: `1px solid ${token.colorBorderSecondary}`,
+          }}
+        >
           <div className="flex min-w-0 flex-1 items-center gap-2 overflow-hidden">
             <Button
               type="text"
@@ -342,12 +476,14 @@ export function AppShellLayout({ children }: AppShellLayoutProps) {
                 sidebarCollapsed ? <MenuUnfoldOutlined /> : <MenuFoldOutlined />
               }
               onClick={toggleSidebar}
-              aria-label="Toggle sidebar"
+              aria-label={t("nav.toggleSidebar")}
             />
             <div className="min-w-0 overflow-hidden whitespace-nowrap">
               <Breadcrumb
                 className="truncate"
-                items={getBreadcrumbItems(location.pathname)}
+                items={getBreadcrumbKeys(location.pathname).map((k) => ({
+                  title: t(k),
+                }))}
               />
             </div>
           </div>
@@ -356,6 +492,8 @@ export function AppShellLayout({ children }: AppShellLayoutProps) {
             <div className="hidden md:inline-flex">
               <HealthStatusBadge />
             </div>
+            <ThemeSwitcher />
+            <LanguageSwitcher />
             <Dropdown
               menu={{
                 items: densityMenuItems,
@@ -364,11 +502,11 @@ export function AppShellLayout({ children }: AppShellLayoutProps) {
               }}
               trigger={["click"]}
             >
-              <Tooltip title="Table density">
+              <Tooltip title={t("common.density")}>
                 <Button
                   type="text"
                   icon={<ColumnHeightOutlined />}
-                  aria-label="Table density"
+                  aria-label={t("common.density")}
                 />
               </Tooltip>
             </Dropdown>
@@ -377,9 +515,9 @@ export function AppShellLayout({ children }: AppShellLayoutProps) {
               <Dropdown menu={{ items: userMenuItems }} trigger={["click"]}>
                 <Button type="text" className="flex items-center gap-2 px-2">
                   <Avatar size="small" icon={<UserOutlined />} />
-                  <span className="hidden text-sm font-medium text-slate-700 lg:inline">
+                  <Typography.Text className="hidden text-sm font-medium lg:inline">
                     {me.user.name}
-                  </span>
+                  </Typography.Text>
                 </Button>
               </Dropdown>
             )}

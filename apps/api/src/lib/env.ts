@@ -23,6 +23,35 @@ const envSchema = z.object({
     .string()
     .default("http://localhost:5173,http://localhost:3000"),
   CORS_ORIGIN: z.string().default("http://localhost:5173"),
+  SESSION_EXPIRES_IN_SECONDS: z.coerce
+    .number()
+    .int()
+    .min(3600)
+    .max(60 * 60 * 24 * 90)
+    .default(60 * 60 * 24 * 30), // 30 days
+  SESSION_UPDATE_AGE_SECONDS: z.coerce
+    .number()
+    .int()
+    .min(300)
+    .max(60 * 60 * 24 * 7)
+    .default(60 * 60 * 24), // 24 hours
+  MINIO_ENDPOINT: z
+    .string()
+    .url("MINIO_ENDPOINT must be a valid URL")
+    .default("http://127.0.0.1:9000"),
+  MINIO_REGION: z.string().min(1).default("ap-southeast-1"),
+  MINIO_ACCESS_KEY: z.string().min(1).default("emp_minio_dev"),
+  MINIO_SECRET_KEY: z
+    .string()
+    .min(8)
+    .default("change-me-strong-minio-password"),
+  MINIO_BUCKET: z.string().min(1).default("employee-private"),
+  ATTENDANCE_RETENTION_DAYS: z.coerce
+    .number()
+    .int()
+    .min(30)
+    .max(3650)
+    .default(365),
 });
 
 function parseEnv() {
@@ -41,6 +70,16 @@ function parseEnv() {
   ) {
     throw new Error(
       "BETTER_AUTH_SECRET must be explicitly set to a strong secret in production"
+    );
+  }
+
+  if (
+    parsed.data.NODE_ENV === "production" &&
+    (parsed.data.MINIO_ACCESS_KEY === "emp_minio_dev" ||
+      parsed.data.MINIO_SECRET_KEY.includes("change-me"))
+  ) {
+    throw new Error(
+      "MINIO_ACCESS_KEY and MINIO_SECRET_KEY must be explicitly set to strong credentials in production"
     );
   }
 

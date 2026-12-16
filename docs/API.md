@@ -149,3 +149,28 @@ Error codes: `VALIDATION_ERROR` (400), `UNAUTHORIZED` (401), `FORBIDDEN` (403), 
 | `POST` | `/api/notifications/broadcast` | `system.settings` | Broadcast announcement notification to all active users |
 | `GET` | `/api/settings` | `system.settings` | Get company system settings |
 | `PUT` | `/api/settings` | `system.settings` | Update company system settings (audited) |
+
+---
+
+## 6. Error Reporting / Error Cost Analysis (`/api/error-reports`)
+
+| Method | Path | Permission | Description |
+|---|---|---|---|
+| `GET` | `/api/error-reports/document-types` | `error_record.view` | List document types |
+| `POST` | `/api/error-reports/document-types` | `error_record.manage` | Create a document type lookup option |
+| `PATCH` | `/api/error-reports/document-types/:id` | `error_record.manage` | Update document type name/description or toggle `isActive` |
+| `GET` | `/api/error-reports/cost-types` | `error_record.view` | List cost types |
+| `POST` | `/api/error-reports/cost-types` | `error_record.manage` | Create a cost type lookup option |
+| `PATCH` | `/api/error-reports/cost-types/:id` | `error_record.manage` | Update cost type name/description or toggle `isActive` |
+| `GET` | `/api/error-reports/export-jobs` | `error_record.view` | List export jobs (`page`, `pageSize`, `search`, `from`, `to`, `departmentId`, `employeeId`, `documentTypeId`, `dataCompleteness`) |
+| `POST` | `/api/error-reports/export-jobs` | `error_record.create` | Create an export job unit (auto-snapshots operator's current position) |
+| `PATCH` | `/api/error-reports/export-jobs/:id` | `error_record.manage` | Update an export job |
+| `GET` | `/api/error-reports/check-duplicate` | `error_record.view` | Check existing error reports matching `invoiceNo` / `containerNo` |
+| `GET` | `/api/error-reports/analytics` | `error_record.cost_view` | Error rate, distinct affected jobs, multi-currency cost totals, and breakdowns (`year`, `from`, `to`, `departmentId`, `employeeId`, `positionId`, `documentTypeId`, `responsiblePartyType`) |
+| `POST` | `/api/error-reports/import/preview` | `error_record.import` | Validate & preview CSV/Excel import rows (`EXPORT_JOBS` or `ERROR_REPORTS`) with exact HR ID matching & deduplication |
+| `POST` | `/api/error-reports/import/commit` | `error_record.import` | Commit validated import rows (creates `ERROR_ONLY_PLACEHOLDER` jobs when error-only history has no matching export job) |
+| `GET` | `/api/error-reports` | `error_record.view` | Paginated error reports with filters (`year`, `from`, `to`, `departmentId`, `employeeId`, `positionId`, `documentTypeId`, `responsiblePartyType`, `status`, `search`) |
+| `GET` | `/api/error-reports/:id` | `error_record.view` | Get single error report detail with multi-item costs |
+| `POST` | `/api/error-reports` | `error_record.create` | Create error report with optional multi-item `costs` (nullable `amount`) |
+| `PATCH` | `/api/error-reports/:id` | `error_record.manage` | Update error report and replace/update `costs` |
+| `DELETE` | `/api/error-reports/:id` | `error_record.manage` | Delete error report (audited) |

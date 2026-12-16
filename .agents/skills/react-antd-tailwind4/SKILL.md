@@ -55,3 +55,14 @@ Every list/table page must use `<PageHeader>` + `<DataTableCard>` inside `<div c
 
 - Hide or disable navigation items, entire sidebar groups, and action buttons based on effective permissions from `/api/me`.
 - Remember: UI gating is UX only; the backend enforces every permission check.
+
+## 6. Bilingual UI Standard (Thai Default + English — MANDATORY)
+
+- **Thai (`th`) is the primary/default language** (`useUiStore((s) => s.language)` defaults to `"th"`, persisted in `localStorage` under `employee-platform-ui`). Users can switch between `TH` and `EN` at any time via `<LanguageSwitcher />` in the Top Header or Login page without reloading.
+- `apps/web/src/app/providers.tsx` automatically synchronizes Ant Design `ConfigProvider` (`thTH` / `enUS`), `dayjs.locale(...)`, and `<html lang="...">`.
+- **Mandatory rule for every new module, page, drawer, modal, or component**:
+  - **Never hardcode single-language UI strings.**
+  - Always use `useT()` from `apps/web/src/i18n`:
+    - Add shared/navigation/domain keys to BOTH `apps/web/src/i18n/th.ts` and `apps/web/src/i18n/en.ts` (TypeScript enforces key parity via `Record<TranslationKey, string>`).
+    - Use `t("key")` or `bi("ข้อความภาษาไทย", "English text")` for all titles, subtitles, sidebar items, breadcrumbs, table column headers, buttons, form labels, placeholders, validation messages, status tags, alerts, and toast notifications.
+  - Keep user-entered business data (employee names, codes, notes, descriptions) untouched — translate UI chrome and lookup/status labels only.

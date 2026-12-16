@@ -1,7 +1,12 @@
 import { StyleProvider } from "@ant-design/cssinjs";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { App as AntdApp, ConfigProvider, theme } from "antd";
-import type { ReactNode } from "react";
+import enUS from "antd/locale/en_US";
+import thTH from "antd/locale/th_TH";
+import dayjs from "dayjs";
+import "dayjs/locale/en";
+import "dayjs/locale/th";
+import { useEffect, type ReactNode } from "react";
 import { useUiStore, type TableDensity } from "../stores/ui.store";
 
 const queryClient = new QueryClient({
@@ -28,15 +33,35 @@ interface AppProvidersProps {
 
 export function AppProviders({ children }: AppProvidersProps) {
   const tableDensity = useUiStore((s) => s.tableDensity);
+  const language = useUiStore((s) => s.language);
+  const themeMode = useUiStore((s) => s.themeMode);
   const tokens = DENSITY_TOKENS[tableDensity];
   const isCompact = tableDensity === "small";
+  const isDark = themeMode === "dark";
+
+  useEffect(() => {
+    dayjs.locale(language);
+    document.documentElement.lang = language;
+  }, [language]);
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = themeMode;
+    document.documentElement.style.colorScheme = themeMode;
+  }, [themeMode]);
+
+  const algorithm = isCompact
+    ? [isDark ? theme.darkAlgorithm : theme.defaultAlgorithm, theme.compactAlgorithm]
+    : isDark
+      ? theme.darkAlgorithm
+      : theme.defaultAlgorithm;
 
   return (
     <StyleProvider layer>
       <ConfigProvider
+        locale={language === "th" ? thTH : enUS}
         componentSize={isCompact ? "small" : tableDensity}
         theme={{
-          algorithm: isCompact ? theme.compactAlgorithm : theme.defaultAlgorithm,
+          algorithm,
           token: {
             colorPrimary: "#1677ff",
             borderRadius: tokens.borderRadius,

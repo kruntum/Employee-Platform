@@ -2,20 +2,36 @@ import type {
   AdminAccountItem,
   ApiErrorResponse,
   ApiSuccessResponse,
+  AttendanceRecordItem,
+  AttendanceSubmitResult,
+  AttendanceTodayStatus,
+  AttendanceValidationEventItem,
   AuditLogItem,
   AuthMeData,
+  CompanySiteWithGeofences,
   DashboardSummaryData,
   DataScope,
   DepartmentItem,
+  DuplicateCheckResult,
   EmployeeMemberItem,
   EmploymentStatus,
+  ErrorAnalyticsSummary,
   ErrorCode,
+  ErrorLookupOption,
+  ErrorReportItem,
+  ErrorReportStatus,
+  ExportJobCompleteness,
+  ExportJobItem,
+  ExportJobSource,
   HealthCheckData,
+  ImportCommitResponse,
+  ImportPreviewResponse,
   NotificationListData,
   PaginatedResponse,
   PermissionCatalogItem,
   PermissionEffect,
   PositionItem,
+  ResponsiblePartyType,
   RoleItem,
   SystemSettingsData,
   UserAccessDetail,
@@ -59,7 +75,11 @@ export function createApiClient(options: ApiClientOptions = {}) {
     if (!headers.has("Accept")) {
       headers.set("Accept", "application/json");
     }
-    if (init.body && !headers.has("Content-Type")) {
+    if (
+      init.body &&
+      !(init.body instanceof FormData) &&
+      !headers.has("Content-Type")
+    ) {
       headers.set("Content-Type", "application/json");
     }
 
@@ -471,6 +491,411 @@ export function createApiClient(options: ApiClientOptions = {}) {
     },
     dashboard: {
       summary: () => request<DashboardSummaryData>("/api/dashboard/summary"),
+    },
+    errorReporting: {
+      listDocumentTypes: () =>
+        request<ErrorLookupOption[]>("/api/error-reports/document-types"),
+      createDocumentType: (body: {
+        code: string;
+        name: string;
+        description?: string | null;
+        isActive?: boolean;
+      }) =>
+        request<ErrorLookupOption>("/api/error-reports/document-types", {
+          method: "POST",
+          body: JSON.stringify(body),
+        }),
+      updateDocumentType: (
+        id: string,
+        body: Partial<{
+          code: string;
+          name: string;
+          description: string | null;
+          isActive: boolean;
+        }>
+      ) =>
+        request<ErrorLookupOption>(
+          `/api/error-reports/document-types/${encodeURIComponent(id)}`,
+          {
+            method: "PATCH",
+            body: JSON.stringify(body),
+          }
+        ),
+      listCostTypes: () =>
+        request<ErrorLookupOption[]>("/api/error-reports/cost-types"),
+      createCostType: (body: {
+        code: string;
+        name: string;
+        description?: string | null;
+        isActive?: boolean;
+      }) =>
+        request<ErrorLookupOption>("/api/error-reports/cost-types", {
+          method: "POST",
+          body: JSON.stringify(body),
+        }),
+      updateCostType: (
+        id: string,
+        body: Partial<{
+          code: string;
+          name: string;
+          description: string | null;
+          isActive: boolean;
+        }>
+      ) =>
+        request<ErrorLookupOption>(
+          `/api/error-reports/cost-types/${encodeURIComponent(id)}`,
+          {
+            method: "PATCH",
+            body: JSON.stringify(body),
+          }
+        ),
+      listExportJobs: (params?: {
+        page?: number;
+        pageSize?: number;
+        search?: string;
+        from?: string;
+        to?: string;
+        departmentId?: string;
+        employeeId?: string;
+        documentTypeId?: string;
+        dataCompleteness?: ExportJobCompleteness;
+      }) => {
+        const qs = new URLSearchParams();
+        if (params?.page) qs.set("page", String(params.page));
+        if (params?.pageSize) qs.set("pageSize", String(params.pageSize));
+        if (params?.search) qs.set("search", params.search);
+        if (params?.from) qs.set("from", params.from);
+        if (params?.to) qs.set("to", params.to);
+        if (params?.departmentId) qs.set("departmentId", params.departmentId);
+        if (params?.employeeId) qs.set("employeeId", params.employeeId);
+        if (params?.documentTypeId) qs.set("documentTypeId", params.documentTypeId);
+        if (params?.dataCompleteness)
+          qs.set("dataCompleteness", params.dataCompleteness);
+        const query = qs.toString();
+        return requestPaginated<ExportJobItem>(
+          `/api/error-reports/export-jobs${query ? `?${query}` : ""}`
+        );
+      },
+      createExportJob: (body: {
+        jobCode: string;
+        exportDate: string;
+        invoiceNo: string;
+        containerNo?: string | null;
+        shipmentRef?: string | null;
+        documentTypeId?: string | null;
+        operatorDepartmentId?: string | null;
+        operatorEmployeeId?: string | null;
+        operatorPositionId?: string | null;
+        source?: ExportJobSource;
+        dataCompleteness?: ExportJobCompleteness;
+      }) =>
+        request<ExportJobItem>("/api/error-reports/export-jobs", {
+          method: "POST",
+          body: JSON.stringify(body),
+        }),
+      updateExportJob: (
+        id: string,
+        body: Partial<{
+          jobCode: string;
+          exportDate: string;
+          invoiceNo: string;
+          containerNo: string | null;
+          shipmentRef: string | null;
+          documentTypeId: string | null;
+          operatorDepartmentId: string | null;
+          operatorEmployeeId: string | null;
+          operatorPositionId: string | null;
+          dataCompleteness: ExportJobCompleteness;
+        }>
+      ) =>
+        request<ExportJobItem>(
+          `/api/error-reports/export-jobs/${encodeURIComponent(id)}`,
+          {
+            method: "PATCH",
+            body: JSON.stringify(body),
+          }
+        ),
+      listReports: (params?: {
+        page?: number;
+        pageSize?: number;
+        search?: string;
+        year?: number;
+        from?: string;
+        to?: string;
+        departmentId?: string;
+        employeeId?: string;
+        positionId?: string;
+        documentTypeId?: string;
+        responsiblePartyType?: ResponsiblePartyType;
+        status?: ErrorReportStatus;
+        sortBy?: string;
+        sortOrder?: "asc" | "desc";
+      }) => {
+        const qs = new URLSearchParams();
+        if (params?.page) qs.set("page", String(params.page));
+        if (params?.pageSize) qs.set("pageSize", String(params.pageSize));
+        if (params?.search) qs.set("search", params.search);
+        if (params?.year) qs.set("year", String(params.year));
+        if (params?.from) qs.set("from", params.from);
+        if (params?.to) qs.set("to", params.to);
+        if (params?.departmentId) qs.set("departmentId", params.departmentId);
+        if (params?.employeeId) qs.set("employeeId", params.employeeId);
+        if (params?.positionId) qs.set("positionId", params.positionId);
+        if (params?.documentTypeId) qs.set("documentTypeId", params.documentTypeId);
+        if (params?.responsiblePartyType)
+          qs.set("responsiblePartyType", params.responsiblePartyType);
+        if (params?.status) qs.set("status", params.status);
+        if (params?.sortBy) qs.set("sortBy", params.sortBy);
+        if (params?.sortOrder) qs.set("sortOrder", params.sortOrder);
+        const query = qs.toString();
+        return requestPaginated<ErrorReportItem>(
+          `/api/error-reports${query ? `?${query}` : ""}`
+        );
+      },
+      getReport: (id: string) =>
+        request<ErrorReportItem>(
+          `/api/error-reports/${encodeURIComponent(id)}`
+        ),
+      checkDuplicate: (params: {
+        invoiceNo: string;
+        containerNo?: string;
+        excludeId?: string;
+      }) => {
+        const qs = new URLSearchParams({ invoiceNo: params.invoiceNo });
+        if (params.containerNo) qs.set("containerNo", params.containerNo);
+        if (params.excludeId) qs.set("excludeId", params.excludeId);
+        return request<DuplicateCheckResult>(
+          `/api/error-reports/check-duplicate?${qs.toString()}`
+        );
+      },
+      createReport: (body: {
+        exportJobId?: string;
+        invoiceNo?: string;
+        containerNo?: string | null;
+        exportDate?: string | null;
+        operatorDepartmentId?: string | null;
+        operatorEmployeeId?: string | null;
+        reportedDate: string;
+        reporterEmployeeId?: string | null;
+        reporterExternalName?: string | null;
+        responsiblePartyType: ResponsiblePartyType;
+        responsibleDepartmentId?: string | null;
+        responsibleEmployeeId?: string | null;
+        responsibleExternalName?: string | null;
+        documentTypeId: string;
+        errorSummary: string;
+        errorDescription?: string | null;
+        correctiveAction?: string | null;
+        status?: ErrorReportStatus;
+        costs?: Array<{
+          costTypeId: string;
+          amount?: number | string | null;
+          currency?: string;
+          incurredDate?: string | null;
+          note?: string | null;
+        }>;
+      }) =>
+        request<ErrorReportItem>("/api/error-reports", {
+          method: "POST",
+          body: JSON.stringify(body),
+        }),
+      updateReport: (
+        id: string,
+        body: Partial<{
+          exportJobId: string;
+          reportedDate: string;
+          reporterEmployeeId: string | null;
+          reporterExternalName: string | null;
+          responsiblePartyType: ResponsiblePartyType;
+          responsibleDepartmentId: string | null;
+          responsibleEmployeeId: string | null;
+          responsibleExternalName: string | null;
+          documentTypeId: string;
+          errorSummary: string;
+          errorDescription: string | null;
+          correctiveAction: string | null;
+          status: ErrorReportStatus;
+          costs: Array<{
+            id?: string;
+            costTypeId: string;
+            amount?: number | string | null;
+            currency?: string;
+            incurredDate?: string | null;
+            note?: string | null;
+          }>;
+        }>
+      ) =>
+        request<ErrorReportItem>(
+          `/api/error-reports/${encodeURIComponent(id)}`,
+          {
+            method: "PATCH",
+            body: JSON.stringify(body),
+          }
+        ),
+      deleteReport: (id: string) =>
+        request<{ deleted: boolean }>(
+          `/api/error-reports/${encodeURIComponent(id)}`,
+          { method: "DELETE" }
+        ),
+      getAnalytics: (params?: {
+        year?: number;
+        from?: string;
+        to?: string;
+        departmentId?: string;
+        employeeId?: string;
+        positionId?: string;
+        documentTypeId?: string;
+        responsiblePartyType?: ResponsiblePartyType;
+      }) => {
+        const qs = new URLSearchParams();
+        if (params?.year) qs.set("year", String(params.year));
+        if (params?.from) qs.set("from", params.from);
+        if (params?.to) qs.set("to", params.to);
+        if (params?.departmentId) qs.set("departmentId", params.departmentId);
+        if (params?.employeeId) qs.set("employeeId", params.employeeId);
+        if (params?.positionId) qs.set("positionId", params.positionId);
+        if (params?.documentTypeId) qs.set("documentTypeId", params.documentTypeId);
+        if (params?.responsiblePartyType)
+          qs.set("responsiblePartyType", params.responsiblePartyType);
+        const query = qs.toString();
+        return request<ErrorAnalyticsSummary>(
+          `/api/error-reports/analytics${query ? `?${query}` : ""}`
+        );
+      },
+      previewImport: (body: unknown) =>
+        request<ImportPreviewResponse>("/api/error-reports/import/preview", {
+          method: "POST",
+          body: JSON.stringify(body),
+        }),
+      commitImport: (body: unknown) =>
+        request<ImportCommitResponse>("/api/error-reports/import/commit", {
+          method: "POST",
+          body: JSON.stringify(body),
+        }),
+    },
+    attendance: {
+      getToday: () => request<AttendanceTodayStatus>("/api/attendance/today"),
+      checkIn: (formData: FormData, idempotencyKey: string) =>
+        request<AttendanceSubmitResult>("/api/attendance/check-in", {
+          method: "POST",
+          headers: { "Idempotency-Key": idempotencyKey },
+          body: formData,
+        }),
+      checkOut: (formData: FormData, idempotencyKey: string) =>
+        request<AttendanceSubmitResult>("/api/attendance/check-out", {
+          method: "POST",
+          headers: { "Idempotency-Key": idempotencyKey },
+          body: formData,
+        }),
+      listMyHistory: (params?: {
+        page?: number;
+        pageSize?: number;
+        from?: string;
+        to?: string;
+      }) => {
+        const qs = new URLSearchParams();
+        if (params?.page) qs.set("page", String(params.page));
+        if (params?.pageSize) qs.set("pageSize", String(params.pageSize));
+        if (params?.from) qs.set("from", params.from);
+        if (params?.to) qs.set("to", params.to);
+        const query = qs.toString();
+        return requestPaginated<AttendanceRecordItem>(
+          `/api/attendance/me${query ? `?${query}` : ""}`
+        );
+      },
+      listAll: (params?: {
+        page?: number;
+        pageSize?: number;
+        from?: string;
+        to?: string;
+        siteId?: string;
+        userId?: string;
+        search?: string;
+      }) => {
+        const qs = new URLSearchParams();
+        if (params?.page) qs.set("page", String(params.page));
+        if (params?.pageSize) qs.set("pageSize", String(params.pageSize));
+        if (params?.from) qs.set("from", params.from);
+        if (params?.to) qs.set("to", params.to);
+        if (params?.siteId) qs.set("siteId", params.siteId);
+        if (params?.userId) qs.set("userId", params.userId);
+        if (params?.search) qs.set("search", params.search);
+        const query = qs.toString();
+        return requestPaginated<AttendanceRecordItem>(
+          `/api/attendance/admin/records${query ? `?${query}` : ""}`
+        );
+      },
+      listValidationEvents: (params?: { page?: number; pageSize?: number }) => {
+        const qs = new URLSearchParams();
+        if (params?.page) qs.set("page", String(params.page));
+        if (params?.pageSize) qs.set("pageSize", String(params.pageSize));
+        const query = qs.toString();
+        return requestPaginated<AttendanceValidationEventItem>(
+          `/api/attendance/admin/validation-events${query ? `?${query}` : ""}`
+        );
+      },
+      listSites: () =>
+        request<CompanySiteWithGeofences[]>("/api/attendance/sites"),
+      createSite: (body: {
+        code: string;
+        nameTh: string;
+        nameEn: string;
+        address?: string | null;
+        isActive?: boolean;
+      }) =>
+        request<CompanySiteWithGeofences>("/api/attendance/sites", {
+          method: "POST",
+          body: JSON.stringify(body),
+        }),
+      updateSite: (
+        id: string,
+        body: {
+          nameTh?: string;
+          nameEn?: string;
+          address?: string | null;
+          isActive?: boolean;
+        }
+      ) =>
+        request<CompanySiteWithGeofences>(
+          `/api/attendance/sites/${encodeURIComponent(id)}`,
+          {
+            method: "PATCH",
+            body: JSON.stringify(body),
+          }
+        ),
+      createGeofence: (body: {
+        siteId: string;
+        name: string;
+        latitude: number;
+        longitude: number;
+        radiusMeters: number;
+        priority?: number;
+        isActive?: boolean;
+      }) =>
+        request<CompanySiteWithGeofences>("/api/attendance/geofences", {
+          method: "POST",
+          body: JSON.stringify(body),
+        }),
+      updateGeofence: (
+        id: string,
+        body: {
+          name?: string;
+          latitude?: number;
+          longitude?: number;
+          radiusMeters?: number;
+          priority?: number;
+          isActive?: boolean;
+        }
+      ) =>
+        request<CompanySiteWithGeofences>(
+          `/api/attendance/geofences/${encodeURIComponent(id)}`,
+          {
+            method: "PATCH",
+            body: JSON.stringify(body),
+          }
+        ),
+      getEvidenceContentUrl: (storageObjectId: string) =>
+        `${baseUrl}/api/storage/objects/${encodeURIComponent(storageObjectId)}/content`,
     },
   };
 }

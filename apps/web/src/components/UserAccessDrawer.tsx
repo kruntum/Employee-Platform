@@ -11,6 +11,7 @@ import {
   Spin,
   Tag,
   Typography,
+  theme,
 } from "antd";
 import { useEffect, useState } from "react";
 import { CodeTag } from "./CodeTag";
@@ -22,6 +23,8 @@ import {
   useSetUserRolesMutation,
   useUserAccessQuery,
 } from "../features/rbac/useRbac";
+import { useT } from "../i18n";
+import { getPermissionText } from "../i18n/rbac-labels";
 
 interface UserAccessDrawerProps {
   userId: string | null;
@@ -41,6 +44,8 @@ export function UserAccessDrawer({
   onClose,
 }: UserAccessDrawerProps) {
   const { message } = AntdApp.useApp();
+  const { lang, bi } = useT();
+  const { token } = theme.useToken();
   const canManage = useHasPermission(PERMISSIONS.ROLE_MANAGE);
 
   const accessQuery = useUserAccessQuery(userId);
@@ -73,10 +78,12 @@ export function UserAccessDrawer({
     if (!userId) return;
     try {
       await setRolesMutation.mutateAsync({ userId, roleIds: selectedRoleIds });
-      message.success("User roles updated");
+      message.success(bi("อัปเดตบทบาทผู้ใช้แล้ว", "User roles updated"));
     } catch (err) {
       message.error(
-        err instanceof Error ? err.message : "Failed to update user roles"
+        err instanceof Error
+          ? err.message
+          : bi("อัปเดตบทบาทไม่สำเร็จ", "Failed to update user roles")
       );
     }
   };
@@ -98,19 +105,22 @@ export function UserAccessDrawer({
     if (!userId) return;
     try {
       await setPermsMutation.mutateAsync({ userId, overrides });
-      message.success("User permission overrides saved");
+      message.success(bi("บันทึกสิทธิ์เฉพาะบุคคลแล้ว", "User permission overrides saved"));
     } catch (err) {
       message.error(
         err instanceof Error
           ? err.message
-          : "Failed to save permission overrides"
+          : bi("บันทึกสิทธิ์เฉพาะบุคคลไม่สำเร็จ", "Failed to save permission overrides")
       );
     }
   };
 
   return (
     <Drawer
-      title={`Access Control: ${displayName ?? accessQuery.data?.name ?? ""}`}
+      title={bi(
+        `จัดการสิทธิ์ผู้ใช้: ${displayName ?? accessQuery.data?.name ?? ""}`,
+        `Access Control: ${displayName ?? accessQuery.data?.name ?? ""}`
+      )}
       open={Boolean(userId)}
       onClose={onClose}
       size="large"
@@ -125,13 +135,13 @@ export function UserAccessDrawer({
           {/* Assigned Roles */}
           <div className="space-y-3">
             <Typography.Title level={5} className="!mb-0">
-              Assigned Roles
+              {bi("บทบาทที่ได้รับ", "Assigned Roles")}
             </Typography.Title>
             <Select
               mode="multiple"
               className="w-full"
               disabled={!canManage}
-              placeholder="Select roles"
+              placeholder={bi("เลือกบทบาท", "Select roles")}
               value={selectedRoleIds}
               onChange={setSelectedRoleIds}
               loading={rolesQuery.isLoading}
@@ -147,7 +157,7 @@ export function UserAccessDrawer({
                 loading={setRolesMutation.isPending}
                 disabled={selectedRoleIds.length === 0}
               >
-                Save Roles
+                {bi("บันทึกบทบาท", "Save Roles")}
               </Button>
             )}
           </div>
@@ -158,11 +168,13 @@ export function UserAccessDrawer({
           <div className="space-y-3">
             <div>
               <Typography.Title level={5} className="!mb-0">
-                Per-User Permission Overrides
+                {bi("กำหนดสิทธิ์เฉพาะบุคคล (Overrides)", "Per-User Permission Overrides")}
               </Typography.Title>
               <Typography.Text type="secondary" className="text-xs">
-                Grant extra permissions (ALLOW) or explicitly block role
-                permissions (DENY) for this user.
+                {bi(
+                  "ให้สิทธิ์เพิ่ม (ALLOW) หรือระงับสิทธิ์จากบทบาท (DENY) เฉพาะผู้ใช้นี้",
+                  "Grant extra permissions (ALLOW) or explicitly block role permissions (DENY) for this user."
+                )}
               </Typography.Text>
             </div>
 
@@ -171,13 +183,16 @@ export function UserAccessDrawer({
                 <Select
                   showSearch
                   className="min-w-52 flex-1"
-                  placeholder="Select permission from registry"
+                  placeholder={bi("เลือกสิทธิ์จากทะเบียน", "Select permission from registry")}
                   value={newPermKey}
                   onChange={setNewPermKey}
-                  options={(permsQuery.data ?? []).map((p) => ({
-                    label: `${p.key} (${p.name})`,
-                    value: p.key,
-                  }))}
+                  options={(permsQuery.data ?? []).map((p) => {
+                    const text = getPermissionText(p.key, p.name, p.description, lang);
+                    return {
+                      label: `${p.key} (${text.name})`,
+                      value: p.key,
+                    };
+                  })}
                 />
                 <Select<PermissionEffect>
                   className="w-28"
@@ -199,7 +214,7 @@ export function UserAccessDrawer({
                   onClick={handleAddOverride}
                   disabled={!newPermKey}
                 >
-                  Add
+                  {bi("เพิ่ม", "Add")}
                 </Button>
               </div>
             )}
@@ -207,13 +222,14 @@ export function UserAccessDrawer({
             <div className="space-y-2">
               {overrides.length === 0 ? (
                 <Typography.Text type="secondary" className="text-sm">
-                  No per-user overrides configured.
+                  {bi("ยังไม่มีการกำหนดสิทธิ์เฉพาะบุคคล", "No per-user overrides configured.")}
                 </Typography.Text>
               ) : (
                 overrides.map((ov) => (
                   <div
                     key={ov.permissionKey}
-                    className="flex items-center justify-between rounded border border-slate-200 px-3 py-2"
+                    className="flex items-center justify-between rounded px-3 py-2"
+                    style={{ border: `1px solid ${token.colorBorderSecondary}` }}
                   >
                     <Space wrap>
                       <Tag color={ov.effect === "ALLOW" ? "green" : "red"}>
@@ -242,7 +258,7 @@ export function UserAccessDrawer({
                 onClick={() => void handleSaveOverrides()}
                 loading={setPermsMutation.isPending}
               >
-                Save Overrides
+                {bi("บันทึกสิทธิ์เฉพาะบุคคล", "Save Overrides")}
               </Button>
             )}
           </div>
@@ -252,7 +268,7 @@ export function UserAccessDrawer({
           {/* Effective Permissions */}
           <div className="space-y-2">
             <Typography.Title level={5} className="!mb-0">
-              Effective Permissions (
+              {bi("สิทธิ์ที่มีผลบังคับใช้", "Effective Permissions")} (
               {accessQuery.data?.effectivePermissions.length ?? 0})
             </Typography.Title>
             <div className="flex flex-wrap gap-1.5">

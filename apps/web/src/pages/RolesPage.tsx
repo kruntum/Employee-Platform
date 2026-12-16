@@ -25,6 +25,7 @@ import {
   Space,
   Tag,
   Typography,
+  theme,
 } from "antd";
 import type { ColumnsType } from "antd/es/table";
 import { useMemo, useState } from "react";
@@ -40,6 +41,8 @@ import {
   useSetRolePermissionsMutation,
   useUpdateRoleMutation,
 } from "../features/rbac/useRbac";
+import { useT } from "../i18n";
+import { getModuleLabel, getPermissionText } from "../i18n/rbac-labels";
 
 interface RoleFormValues {
   code: string;
@@ -49,6 +52,8 @@ interface RoleFormValues {
 
 export function RolesPage() {
   const { message } = AntdApp.useApp();
+  const { lang, bi } = useT();
+  const { token } = theme.useToken();
   const canManage = useHasPermission(PERMISSIONS.ROLE_MANAGE);
 
   const rolesQuery = useRolesQuery();
@@ -102,20 +107,20 @@ export function RolesPage() {
             description: values.description?.trim() || null,
           },
         });
-        message.success("Role updated");
+        message.success(bi("อัปเดตบทบาทเรียบร้อยแล้ว", "Role updated"));
       } else {
         await createMutation.mutateAsync({
           code: values.code,
           name: values.name,
           description: values.description?.trim() || null,
         });
-        message.success("Role created");
+        message.success(bi("สร้างบทบาทเรียบร้อยแล้ว", "Role created"));
       }
       setRoleModalOpen(false);
       roleForm.resetFields();
     } catch (err) {
       message.error(
-        err instanceof Error ? err.message : "Failed to save role"
+        err instanceof Error ? err.message : bi("บันทึกบทบาทไม่สำเร็จ", "Failed to save role")
       );
     }
   };
@@ -123,10 +128,10 @@ export function RolesPage() {
   const handleDeleteRole = async (role: RoleItem) => {
     try {
       await deleteMutation.mutateAsync(role.id);
-      message.success(`Deleted role '${role.code}'`);
+      message.success(bi(`ลบบทบาท '${role.code}' แล้ว`, `Deleted role '${role.code}'`));
     } catch (err) {
       message.error(
-        err instanceof Error ? err.message : "Failed to delete role"
+        err instanceof Error ? err.message : bi("ลบบทบาทไม่สำเร็จ", "Failed to delete role")
       );
     }
   };
@@ -169,18 +174,22 @@ export function RolesPage() {
         ([permissionKey, scope]) => ({ permissionKey, scope })
       );
       await setPermsMutation.mutateAsync({ id: matrixRole.id, permissions });
-      message.success(`Updated permissions for ${matrixRole.code}`);
+      message.success(
+        bi(`อัปเดตสิทธิ์ของ ${matrixRole.code} แล้ว`, `Updated permissions for ${matrixRole.code}`)
+      );
       setMatrixRole(null);
     } catch (err) {
       message.error(
-        err instanceof Error ? err.message : "Failed to update permissions"
+        err instanceof Error
+          ? err.message
+          : bi("อัปเดตสิทธิ์ไม่สำเร็จ", "Failed to update permissions")
       );
     }
   };
 
   const columns: ColumnsType<RoleItem> = [
     {
-      title: "Code",
+      title: bi("รหัส", "Code"),
       dataIndex: "code",
       key: "code",
       width: 150,
@@ -189,37 +198,37 @@ export function RolesPage() {
       ),
     },
     {
-      title: "Role Name",
+      title: bi("ชื่อบทบาท", "Role Name"),
       dataIndex: "name",
       key: "name",
     },
     {
-      title: "Type",
+      title: bi("ประเภท", "Type"),
       dataIndex: "isSystem",
       key: "isSystem",
       width: 110,
       render: (isSystem: boolean) => (
         <Tag color={isSystem ? "gold" : "default"}>
-          {isSystem ? "System" : "Custom"}
+          {isSystem ? bi("ระบบ", "System") : bi("กำหนดเอง", "Custom")}
         </Tag>
       ),
     },
     {
-      title: "Permissions",
+      title: bi("จำนวนสิทธิ์", "Permissions"),
       dataIndex: "permissionCount",
       key: "permissionCount",
       width: 120,
       render: (cnt: number) => <Tag>{cnt}</Tag>,
     },
     {
-      title: "Users",
+      title: bi("ผู้ใช้", "Users"),
       dataIndex: "userCount",
       key: "userCount",
       width: 100,
       render: (cnt: number) => <Tag color="cyan">{cnt}</Tag>,
     },
     {
-      title: "Actions",
+      title: bi("จัดการ", "Actions"),
       key: "actions",
       width: 280,
       fixed: "right",
@@ -230,7 +239,7 @@ export function RolesPage() {
             icon={<SafetyCertificateOutlined />}
             onClick={() => openMatrix(record)}
           >
-            Permissions
+            {bi("สิทธิ์", "Permissions")}
           </Button>
           {canManage && (
             <Button
@@ -238,16 +247,16 @@ export function RolesPage() {
               icon={<EditOutlined />}
               onClick={() => openEditRole(record)}
             >
-              Edit
+              {bi("แก้ไข", "Edit")}
             </Button>
           )}
           {canManage && !record.isSystem && (
             <Popconfirm
-              title="Delete this custom role?"
+              title={bi("ยืนยันลบบทบาทนี้?", "Delete this custom role?")}
               description={
                 record.userCount > 0
-                  ? "Reassign users before deleting."
-                  : "This action cannot be undone."
+                  ? bi("กรุณาย้ายผู้ใช้ออกจากบทบาทนี้ก่อนลบ", "Reassign users before deleting.")
+                  : bi("การลบไม่สามารถย้อนกลับได้", "This action cannot be undone.")
               }
               onConfirm={() => void handleDeleteRole(record)}
               okButtonProps={{ disabled: record.userCount > 0 }}
@@ -258,7 +267,7 @@ export function RolesPage() {
                 icon={<DeleteOutlined />}
                 disabled={record.userCount > 0}
               >
-                Delete
+                {bi("ลบ", "Delete")}
               </Button>
             </Popconfirm>
           )}
@@ -272,8 +281,11 @@ export function RolesPage() {
   return (
     <div className="flex h-full min-h-0 flex-col gap-3">
       <PageHeader
-        title="Roles & Access Matrix"
-        subtitle="Manage roles and assign permissions from the developer-defined registry"
+        title={bi("บทบาทและตารางสิทธิ์ (Roles)", "Roles & Access Matrix")}
+        subtitle={bi(
+          "จัดการบทบาทและกำหนดสิทธิ์การใช้งานจากทะเบียนสิทธิ์ของระบบ",
+          "Manage roles and assign permissions from the developer-defined registry"
+        )}
         extra={
           canManage && (
             <Button
@@ -281,7 +293,7 @@ export function RolesPage() {
               icon={<PlusOutlined />}
               onClick={openCreateRole}
             >
-              New Role
+              {bi("สร้างบทบาทใหม่", "New Role")}
             </Button>
           )
         }
@@ -296,7 +308,11 @@ export function RolesPage() {
       />
 
       <Modal
-        title={editingRole ? `Edit Role: ${editingRole.code}` : "Create Role"}
+        title={
+          editingRole
+            ? bi(`แก้ไขบทบาท: ${editingRole.code}`, `Edit Role: ${editingRole.code}`)
+            : bi("สร้างบทบาทใหม่", "Create Role")
+        }
         open={roleModalOpen}
         onCancel={() => setRoleModalOpen(false)}
         onOk={() => roleForm.submit()}
@@ -309,11 +325,11 @@ export function RolesPage() {
           onFinish={(values) => void handleSaveRole(values)}
         >
           <Form.Item
-            label="Role Code"
+            label={bi("รหัสบทบาท", "Role Code")}
             name="code"
             rules={[
-              { required: true, message: "Role code is required" },
-              { min: 2, message: "Minimum 2 characters" },
+              { required: true, message: bi("กรุณากรอกรหัสบทบาท", "Role code is required") },
+              { min: 2, message: bi("อย่างน้อย 2 ตัวอักษร", "Minimum 2 characters") },
             ]}
           >
             <Input
@@ -322,20 +338,26 @@ export function RolesPage() {
             />
           </Form.Item>
           <Form.Item
-            label="Role Name"
+            label={bi("ชื่อบทบาท", "Role Name")}
             name="name"
-            rules={[{ required: true, message: "Role name is required" }]}
+            rules={[{ required: true, message: bi("กรุณากรอกชื่อบทบาท", "Role name is required") }]}
           >
             <Input placeholder="e.g. HR Coordinator" />
           </Form.Item>
-          <Form.Item label="Description" name="description">
-            <Input.TextArea rows={3} placeholder="Optional role description" />
+          <Form.Item label={bi("รายละเอียด", "Description")} name="description">
+            <Input.TextArea
+              rows={3}
+              placeholder={bi("คำอธิบายบทบาท (ไม่บังคับ)", "Optional role description")}
+            />
           </Form.Item>
         </Form>
       </Modal>
 
       <Drawer
-        title={`Permissions for ${matrixRole?.code ?? ""}`}
+        title={bi(
+          `กำหนดสิทธิ์สำหรับ ${matrixRole?.code ?? ""}`,
+          `Permissions for ${matrixRole?.code ?? ""}`
+        )}
         open={Boolean(matrixRole)}
         onClose={() => setMatrixRole(null)}
         size="large"
@@ -347,7 +369,7 @@ export function RolesPage() {
               onClick={() => void handleSaveMatrix()}
               loading={setPermsMutation.isPending}
             >
-              Save Permissions
+              {bi("บันทึกสิทธิ์", "Save Permissions")}
             </Button>
           ) : null
         }
@@ -357,7 +379,10 @@ export function RolesPage() {
             <Alert
               type="info"
               showIcon
-              title="SUPER_ADMIN retains full system permissions and cannot be restricted."
+              title={bi(
+                "SUPER_ADMIN มีสิทธิ์เต็มทุกระบบและไม่สามารถจำกัดสิทธิ์ได้",
+                "SUPER_ADMIN retains full system permissions and cannot be restricted."
+              )}
             />
           )}
 
@@ -366,20 +391,31 @@ export function RolesPage() {
               key={moduleName}
               size="small"
               title={
-                <span className="uppercase tracking-wide text-xs font-semibold text-slate-600">
-                  Module: {moduleName}
-                </span>
+                <Typography.Text strong className="text-xs">
+                  {bi("โมดูล:", "Module:")} {getModuleLabel(moduleName, lang)}
+                </Typography.Text>
               }
             >
               <div className="space-y-3">
-                {perms.map((perm) => {
+                {perms.map((perm, idx) => {
                   const checked = draftMap.has(perm.key);
                   const currentScope =
                     draftMap.get(perm.key) ?? perm.defaultScope;
+                  const permText = getPermissionText(
+                    perm.key,
+                    perm.name,
+                    perm.description,
+                    lang
+                  );
                   return (
                     <div
                       key={perm.id}
-                      className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2 last:border-b-0 last:pb-0"
+                      className="flex flex-wrap items-center justify-between gap-2 pb-2 last:pb-0"
+                      style={
+                        idx < perms.length - 1
+                          ? { borderBottom: `1px solid ${token.colorBorderSecondary}` }
+                          : undefined
+                      }
                     >
                       <Checkbox
                         checked={checked}
@@ -389,13 +425,13 @@ export function RolesPage() {
                         }
                       >
                         <div>
-                          <div className="font-medium text-slate-800">
-                            {perm.name} <CodeTag>{perm.key}</CodeTag>
+                          <div className="font-medium">
+                            {permText.name} <CodeTag>{perm.key}</CodeTag>
                           </div>
-                          {perm.description && (
-                            <div className="text-xs text-slate-500">
-                              {perm.description}
-                            </div>
+                          {permText.description && (
+                            <Typography.Text type="secondary" className="block text-xs">
+                              {permText.description}
+                            </Typography.Text>
                           )}
                         </div>
                       </Checkbox>

@@ -1,7 +1,11 @@
 import { LockOutlined, UserOutlined } from "@ant-design/icons";
-import { Alert, Button, Card, Checkbox, Form, Input, Typography } from "antd";
+import { Alert, Button, Card, Checkbox, Form, Input, Layout, Space, Typography } from "antd";
 import { useLocation, useNavigate } from "react-router";
+import { LanguageSwitcher } from "../components/LanguageSwitcher";
+import { ThemeSwitcher } from "../components/ThemeSwitcher";
+import { getDefaultHomePath } from "../features/attendance/device";
 import { useLoginMutation } from "../features/auth/useAuth";
+import { useT } from "../i18n";
 
 interface LoginFormValues {
   username: string;
@@ -13,9 +17,11 @@ export function LoginPage() {
   const navigate = useNavigate();
   const location = useLocation();
   const loginMutation = useLoginMutation();
+  const { t, bi } = useT();
 
+  const explicitFrom = (location.state as { from?: string } | null)?.from;
   const from =
-    (location.state as { from?: string } | null)?.from ?? "/";
+    explicitFrom && explicitFrom !== "/" ? explicitFrom : getDefaultHomePath();
 
   const onFinish = async (values: LoginFormValues) => {
     try {
@@ -27,14 +33,21 @@ export function LoginPage() {
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-slate-100 p-4">
+    <Layout className="relative flex min-h-screen items-center justify-center p-4">
+      <div className="absolute right-4 top-4">
+        <Space size="small">
+          <ThemeSwitcher />
+          <LanguageSwitcher />
+        </Space>
+      </div>
+
       <Card className="w-full max-w-md shadow-sm">
         <div className="mb-6 text-center">
           <Typography.Title level={3} className="!mb-1">
-            Employee Platform
+            {t("common.appName")}
           </Typography.Title>
           <Typography.Text type="secondary">
-            Sign in with your company username and password
+            {t("login.subtitle")}
           </Typography.Text>
         </div>
 
@@ -46,7 +59,7 @@ export function LoginPage() {
             title={
               loginMutation.error instanceof Error
                 ? loginMutation.error.message
-                : "Sign in failed"
+                : t("login.failed")
             }
           />
         )}
@@ -58,36 +71,50 @@ export function LoginPage() {
           autoComplete="on"
         >
           <Form.Item
-            label="Username"
+            label={t("login.username")}
             name="username"
             rules={[
-              { required: true, message: "Please enter your username" },
-              { min: 3, message: "Username must be at least 3 characters" },
+              {
+                required: true,
+                message: bi("กรุณากรอกชื่อผู้ใช้", "Please enter your username"),
+              },
+              {
+                min: 2,
+                message: bi(
+                  "ชื่อผู้ใช้ต้องมีอย่างน้อย 2 ตัวอักษร",
+                  "Username must be at least 2 characters"
+                ),
+              },
             ]}
           >
             <Input
               prefix={<UserOutlined className="text-slate-400" />}
-              placeholder="e.g. somchai.k"
+              placeholder={t("login.usernamePlaceholder")}
               autoComplete="username"
               size="large"
             />
           </Form.Item>
 
           <Form.Item
-            label="Password"
+            label={t("login.password")}
             name="password"
-            rules={[{ required: true, message: "Please enter your password" }]}
+            rules={[
+              {
+                required: true,
+                message: bi("กรุณากรอกรหัสผ่าน", "Please enter your password"),
+              },
+            ]}
           >
             <Input.Password
               prefix={<LockOutlined className="text-slate-400" />}
-              placeholder="Enter password"
+              placeholder={t("login.passwordPlaceholder")}
               autoComplete="current-password"
               size="large"
             />
           </Form.Item>
 
           <Form.Item name="rememberMe" valuePropName="checked">
-            <Checkbox>Keep me signed in</Checkbox>
+            <Checkbox>{t("login.rememberMe")}</Checkbox>
           </Form.Item>
 
           <Form.Item className="!mb-2">
@@ -98,18 +125,17 @@ export function LoginPage() {
               block
               loading={loginMutation.isPending}
             >
-              Sign In
+              {t("login.submit")}
             </Button>
           </Form.Item>
         </Form>
 
         <div className="mt-4 text-center">
           <Typography.Text type="secondary" className="text-xs">
-            Accounts are provisioned by your system administrator. Public
-            registration is disabled.
+            {t("login.footer")}
           </Typography.Text>
         </div>
       </Card>
-    </div>
+    </Layout>
   );
 }

@@ -14,7 +14,7 @@ export type PaginationQuery = z.infer<typeof paginationQuerySchema>;
 export const usernameSchema = z
   .string()
   .trim()
-  .min(3, "Username must be at least 3 characters")
+  .min(2, "Username must be at least 2 characters")
   .max(30, "Username must be at most 30 characters")
   .regex(
     /^[a-zA-Z0-9._-]+$/,

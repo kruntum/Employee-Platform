@@ -21,14 +21,18 @@ import {
   Statistic,
   Tag,
   Typography,
+  theme,
 } from "antd";
 import { useNavigate } from "react-router";
 import { useCurrentUserQuery, useHasPermission } from "../features/auth/useAuth";
 import { useHealthQuery } from "../features/system/useHealthQuery";
 import { useDashboardSummaryQuery } from "../features/system/useSystemCore";
+import { useT } from "../i18n";
 
 export function DashboardPage() {
   const navigate = useNavigate();
+  const { t, bi } = useT();
+  const { token } = theme.useToken();
   const { data: me } = useCurrentUserQuery();
   const summaryQuery = useDashboardSummaryQuery();
   const healthQuery = useHealthQuery();
@@ -60,11 +64,13 @@ export function DashboardPage() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <Typography.Title level={3} className="!mb-0">
-            {summary?.companyName ?? "Employee Platform"} — Dashboard
+            {summary?.companyName ?? "Employee Platform"} — {t("nav.dashboard")}
           </Typography.Title>
           <Typography.Text type="secondary">
-            Welcome back, {me?.user.name}. Here is the live organization
-            overview.
+            {bi(
+              `ยินดีต้อนรับกลับ, ${me?.user.name ?? ""} — ภาพรวมองค์กรล่าสุด`,
+              `Welcome back, ${me?.user.name ?? ""}. Here is the live organization overview.`
+            )}
           </Typography.Text>
         </div>
 
@@ -77,7 +83,7 @@ export function DashboardPage() {
             }}
             loading={summaryQuery.isFetching}
           >
-            Refresh
+            {t("common.refresh")}
           </Button>
           {canCreateMember && (
             <Button
@@ -85,7 +91,7 @@ export function DashboardPage() {
               icon={<PlusOutlined />}
               onClick={() => navigate("/employees/new")}
             >
-              Add Employee
+              {t("nav.addEmployee")}
             </Button>
           )}
         </Space>
@@ -96,12 +102,12 @@ export function DashboardPage() {
         <Col xs={24} sm={12} lg={6}>
           <Card>
             <Statistic
-              title="Total Employees"
+              title={t("dashboard.totalEmployees")}
               value={summary?.employees.total ?? 0}
               prefix={<TeamOutlined className="text-blue-500" />}
               suffix={
                 <span className="text-xs text-slate-400">
-                  ({summary?.employees.active ?? 0} active)
+                  ({summary?.employees.active ?? 0} {bi("ปฏิบัติงาน", "active")})
                 </span>
               }
             />
@@ -110,12 +116,12 @@ export function DashboardPage() {
         <Col xs={24} sm={12} lg={6}>
           <Card>
             <Statistic
-              title="Departments"
+              title={t("dashboard.departments")}
               value={summary?.departments.active ?? 0}
               prefix={<ApartmentOutlined className="text-emerald-500" />}
               suffix={
                 <span className="text-xs text-slate-400">
-                  / {summary?.departments.total ?? 0} total
+                  / {summary?.departments.total ?? 0} {bi("ทั้งหมด", "total")}
                 </span>
               }
             />
@@ -124,12 +130,12 @@ export function DashboardPage() {
         <Col xs={24} sm={12} lg={6}>
           <Card>
             <Statistic
-              title="Active Login Accounts"
+              title={t("dashboard.activeAccounts")}
               value={summary?.accounts.active ?? 0}
               prefix={<KeyOutlined className="text-indigo-500" />}
               suffix={
                 <span className="text-xs text-slate-400">
-                  ({summary?.accounts.activeSessions ?? 0} sessions)
+                  ({summary?.accounts.activeSessions ?? 0} {bi("เซสชัน", "sessions")})
                 </span>
               }
             />
@@ -138,7 +144,7 @@ export function DashboardPage() {
         <Col xs={24} sm={12} lg={6}>
           <Card>
             <Statistic
-              title="System Roles"
+              title={t("dashboard.roles")}
               value={summary?.roles.total ?? 0}
               prefix={<SafetyCertificateOutlined className="text-purple-500" />}
             />
@@ -150,11 +156,11 @@ export function DashboardPage() {
         {/* Department Headcount */}
         <Col xs={24} lg={14}>
           <Card
-            title="Department Headcount"
+            title={t("dashboard.deptBreakdown")}
             extra={
               canViewDepts ? (
                 <Button type="link" size="small" onClick={() => navigate("/departments")}>
-                  Manage
+                  {t("common.actions")}
                 </Button>
               ) : null
             }
@@ -185,7 +191,7 @@ export function DashboardPage() {
             ) : (
               <Empty
                 image={Empty.PRESENTED_IMAGE_SIMPLE}
-                description="No departments created yet"
+                description={bi("ยังไม่มีแผนกในระบบ", "No departments created yet")}
               />
             )}
           </Card>
@@ -194,14 +200,14 @@ export function DashboardPage() {
         {/* Quick Actions & System Health */}
         <Col xs={24} lg={10}>
           <div className="space-y-4">
-            <Card title="Quick Actions">
+            <Card title={t("dashboard.quickActions")}>
               <Space wrap>
                 {canViewMembers && (
                   <Button
                     icon={<TeamOutlined />}
                     onClick={() => navigate("/employees")}
                   >
-                    Employees
+                    {t("nav.employees")}
                   </Button>
                 )}
                 {canViewDepts && (
@@ -209,7 +215,7 @@ export function DashboardPage() {
                     icon={<ApartmentOutlined />}
                     onClick={() => navigate("/departments")}
                   >
-                    Departments
+                    {t("nav.departments")}
                   </Button>
                 )}
                 {canViewRoles && (
@@ -217,7 +223,7 @@ export function DashboardPage() {
                     icon={<SafetyCertificateOutlined />}
                     onClick={() => navigate("/roles")}
                   >
-                    Roles &amp; RBAC
+                    {t("nav.roles")}
                   </Button>
                 )}
                 {canViewAudit && (
@@ -225,7 +231,7 @@ export function DashboardPage() {
                     icon={<AuditOutlined />}
                     onClick={() => navigate("/audit-logs")}
                   >
-                    Audit Logs
+                    {t("nav.auditLogs")}
                   </Button>
                 )}
                 {canManageSettings && (
@@ -233,13 +239,13 @@ export function DashboardPage() {
                     icon={<SettingOutlined />}
                     onClick={() => navigate("/settings")}
                   >
-                    Settings
+                    {t("nav.settings")}
                   </Button>
                 )}
               </Space>
             </Card>
 
-            <Card title="System Status">
+            <Card title={bi("สถานะระบบ", "System Status")}>
               <Space orientation="vertical" size="small" className="w-full">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <Typography.Text type="secondary">API Service</Typography.Text>
@@ -247,7 +253,7 @@ export function DashboardPage() {
                     color={healthQuery.data?.status === "ok" ? "green" : "red"}
                     className="!m-0"
                   >
-                    {healthQuery.data?.status ?? "checking"}
+                    {healthQuery.data?.status ?? bi("กำลังตรวจสอบ", "checking")}
                   </Tag>
                 </div>
                 <div className="flex flex-wrap items-center justify-between gap-2">
@@ -260,25 +266,28 @@ export function DashboardPage() {
                     }
                     className="!m-0"
                   >
-                    {healthQuery.data?.database.status ?? "checking"}
+                    {healthQuery.data?.database.status ?? bi("กำลังตรวจสอบ", "checking")}
                     {healthQuery.data?.database.latencyMs !== undefined
                       ? ` (${healthQuery.data.database.latencyMs}ms)`
                       : ""}
                   </Tag>
                 </div>
-                <div className="space-y-1.5 border-t border-slate-100 pt-2">
+                <div
+                  className="space-y-1.5 pt-2"
+                  style={{ borderTop: `1px solid ${token.colorBorderSecondary}` }}
+                >
                   <Typography.Text type="secondary" className="block">
-                    Employee Status Breakdown
+                    {bi("สัดส่วนสถานะพนักงาน", "Employee Status Breakdown")}
                   </Typography.Text>
                   <Space wrap size={[6, 6]}>
                     <Tag color="green" className="!m-0">
-                      Active: {summary?.employees.active ?? 0}
+                      {bi("ปฏิบัติงาน", "Active")}: {summary?.employees.active ?? 0}
                     </Tag>
                     <Tag color="cyan" className="!m-0">
-                      Probation: {summary?.employees.probation ?? 0}
+                      {bi("ทดลองงาน", "Probation")}: {summary?.employees.probation ?? 0}
                     </Tag>
                     <Tag className="!m-0">
-                      Offboarded: {summary?.employees.offboarded ?? 0}
+                      {bi("พ้นสภาพ", "Offboarded")}: {summary?.employees.offboarded ?? 0}
                     </Tag>
                   </Space>
                 </div>
@@ -291,38 +300,43 @@ export function DashboardPage() {
       {/* Recent Audit Activity (only shown if user has audit_log.view) */}
       {summary?.recentAuditLogs && (
         <Card
-          title="Recent Audit Activity"
+          title={t("dashboard.recentActivity")}
           extra={
             <Button
               type="link"
               size="small"
               onClick={() => navigate("/audit-logs")}
             >
-              View All
+              {bi("ดูทั้งหมด", "View All")}
             </Button>
           }
         >
           {summary.recentAuditLogs.length === 0 ? (
             <Empty
               image={Empty.PRESENTED_IMAGE_SIMPLE}
-              description="No audit events recorded yet"
+              description={bi("ยังไม่มีประวัติการใช้งาน", "No audit events recorded yet")}
             />
           ) : (
-            <div className="divide-y divide-slate-100">
-              {summary.recentAuditLogs.map((log) => (
+            <div>
+              {summary.recentAuditLogs.map((log, idx) => (
                 <div
                   key={log.id}
                   className="flex flex-wrap items-center justify-between gap-2 py-2.5"
+                  style={
+                    idx < summary.recentAuditLogs!.length - 1
+                      ? { borderBottom: `1px solid ${token.colorBorderSecondary}` }
+                      : undefined
+                  }
                 >
                   <div>
                     <Space size={6} wrap>
                       <Tag color="blue">{log.action}</Tag>
                       <Typography.Text>{log.summary}</Typography.Text>
                     </Space>
-                    <div className="text-xs text-slate-400">
+                    <Typography.Text type="secondary" className="block text-xs">
                       by {log.actor ? `@${log.actor.username ?? log.actor.name}` : "system"} ·{" "}
                       {log.resourceType}
-                    </div>
+                    </Typography.Text>
                   </div>
                   <Typography.Text type="secondary" className="text-xs">
                     {new Date(log.createdAt).toLocaleString()}

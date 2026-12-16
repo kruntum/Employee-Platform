@@ -16,7 +16,7 @@ describe("Validation Schemas — Unit Tests", () => {
   it("validates usernames and rejects invalid characters or short lengths", () => {
     expect(usernameSchema.safeParse("somchai.k").success).toBe(true);
     expect(usernameSchema.safeParse("user_01-dev").success).toBe(true);
-    expect(usernameSchema.safeParse("ab").success).toBe(false);
+    expect(usernameSchema.safeParse("a").success).toBe(false);
     expect(usernameSchema.safeParse("bad user!").success).toBe(false);
   });
 

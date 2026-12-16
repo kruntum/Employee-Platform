@@ -64,6 +64,7 @@ Whenever adding a new domain module (e.g., Attendance, Employee Evaluation, Inci
    - Mount the router in `apps/api/src/app.ts` and document endpoints in `docs/API.md`.
 5. **Frontend UI (`apps/web/src/`)**:
    - Follow `react-antd-tailwind4` skill: use Ant Design components (`DatePicker`, `Select`, `Modal`, `Drawer`), `<PageHeader>`, `<DataTableCard>`, `<CodeTag>`, and `useHasPermission(...)`.
+   - **Mandatory Bilingual Support (`th` default + `en`)**: Every new module MUST support both Thai (primary/default) and English using `useT()` (`apps/web/src/i18n/th.ts` & `en.ts`, or `bi(th, en)`), including Sidebar labels, Breadcrumbs, headers, columns, forms, statuses, alerts, and toasts. Never ship a single-language module.
    - Register lazy-loaded routes with `<ProtectedRoute requiredPermission={...}>` in `router.tsx` and add navigation under the appropriate Sidebar group (e.g., `Operations`) in `AppShellLayout.tsx`.
 6. **Verification**:
    - Add unit/integration tests covering happy path, validation (`400`), conflict (`409`), and unauthorized (`403`) cases, then verify `bun run typecheck`, `bun run test`, `bun run test:e2e`, and `bun run build`.

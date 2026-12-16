@@ -25,7 +25,7 @@ COPY tsconfig.base.json tsconfig.json drizzle.config.ts ./
 COPY packages ./packages
 COPY drizzle ./drizzle
 COPY apps/api ./apps/api
-RUN bun run --cwd apps/api build \
+RUN bun build apps/api/src/index.ts --outdir apps/api/dist --target bun --sourcemap=external --external sharp \
   && bun build drizzle/migrate.ts --outfile apps/api/dist/migrate.js --target bun \
   && bun build drizzle/seed/index.ts --outfile apps/api/dist/seed.js --target bun \
   && bun build drizzle/seed/bootstrap-admin.ts --outfile apps/api/dist/bootstrap-admin.js --target bun
@@ -35,9 +35,13 @@ FROM oven/bun:1.4.5-alpine AS prod
 WORKDIR /app
 ENV NODE_ENV=production
 
-RUN apk add --no-cache wget
+RUN apk add --no-cache wget libstdc++
 
 COPY --from=builder --chown=bun:bun /app/apps/api/dist ./dist
+COPY --from=builder --chown=bun:bun /app/node_modules/sharp ./node_modules/sharp
+COPY --from=builder --chown=bun:bun /app/node_modules/@img ./node_modules/@img
+COPY --from=builder --chown=bun:bun /app/node_modules/detect-libc ./node_modules/detect-libc
+COPY --from=builder --chown=bun:bun /app/node_modules/semver ./node_modules/semver
 COPY --from=builder --chown=bun:bun /app/drizzle/migrations ./drizzle/migrations
 COPY --from=builder --chown=bun:bun /app/package.json ./package.json
 

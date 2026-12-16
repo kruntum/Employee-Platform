@@ -42,15 +42,19 @@ export const PERMISSIONS = {
   EVALUATION_CREATE: "evaluation.create",
   EVALUATION_APPROVE: "evaluation.approve",
 
-  // Future: Employee Error / Incident Records
+  // Error Reporting / Error Cost Analysis
   ERROR_RECORD_VIEW: "error_record.view",
   ERROR_RECORD_CREATE: "error_record.create",
   ERROR_RECORD_MANAGE: "error_record.manage",
+  ERROR_RECORD_IMPORT: "error_record.import",
+  EXPORT_JOB_IMPORT: "export_job.import",
+  ERROR_RECORD_COST_VIEW: "error_record.cost_view",
 
-  // Future: Attendance
+  // Attendance
   ATTENDANCE_VIEW: "attendance.view",
   ATTENDANCE_CHECKIN: "attendance.checkin",
   ATTENDANCE_CHECKOUT: "attendance.checkout",
+  ATTENDANCE_MANAGE: "attendance.manage",
 
   // System
   AUDIT_LOG_VIEW: "audit_log.view",
@@ -161,22 +165,44 @@ export const PERMISSION_REGISTRY: readonly PermissionDefinition[] = [
   {
     key: PERMISSIONS.ERROR_RECORD_VIEW,
     module: "error_record",
-    name: "View Incident Records",
-    description: "View employee error and incident records",
+    name: "View Error Reports & Export Jobs",
+    description: "View export jobs and export error reports",
     defaultScope: "department",
   },
   {
     key: PERMISSIONS.ERROR_RECORD_CREATE,
     module: "error_record",
-    name: "Create Incident Records",
-    description: "Log employee error or incident records",
+    name: "Create Error Reports & Export Jobs",
+    description: "Create export jobs and log export error reports",
     defaultScope: "department",
   },
   {
     key: PERMISSIONS.ERROR_RECORD_MANAGE,
     module: "error_record",
-    name: "Manage Incident Records",
-    description: "Update and resolve employee error or incident records",
+    name: "Manage Error Reports & Options",
+    description:
+      "Update/close error reports, manage export jobs, and maintain document/cost options",
+    defaultScope: "all",
+  },
+  {
+    key: PERMISSIONS.ERROR_RECORD_IMPORT,
+    module: "error_record",
+    name: "Import Error Reports (CSV/Excel)",
+    description: "Import historical error reports from CSV/Excel",
+    defaultScope: "all",
+  },
+  {
+    key: PERMISSIONS.EXPORT_JOB_IMPORT,
+    module: "error_record",
+    name: "Import Export Jobs (Excel/CSV)",
+    description: "Import and update export jobs register from Excel/CSV files",
+    defaultScope: "all",
+  },
+  {
+    key: PERMISSIONS.ERROR_RECORD_COST_VIEW,
+    module: "error_record",
+    name: "View Error Cost Analytics",
+    description: "View error rate analytics and financial error cost summaries",
     defaultScope: "all",
   },
   {
@@ -199,6 +225,14 @@ export const PERMISSION_REGISTRY: readonly PermissionDefinition[] = [
     name: "Attendance Check-out",
     description: "Record attendance check-out",
     defaultScope: "own",
+  },
+  {
+    key: PERMISSIONS.ATTENDANCE_MANAGE,
+    module: "attendance",
+    name: "Manage Attendance & Sites",
+    description:
+      "Manage company sites, geofences, and view all employee attendance records & evidence",
+    defaultScope: "all",
   },
   {
     key: PERMISSIONS.AUDIT_LOG_VIEW,

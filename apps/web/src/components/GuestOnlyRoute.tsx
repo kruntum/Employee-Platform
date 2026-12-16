@@ -1,6 +1,7 @@
-import { Spin } from "antd";
+import { Layout, Spin } from "antd";
 import type { ReactNode } from "react";
 import { Navigate } from "react-router";
+import { getDefaultHomePath } from "../features/attendance/device";
 import { useCurrentUserQuery } from "../features/auth/useAuth";
 
 interface GuestOnlyRouteProps {
@@ -12,14 +13,14 @@ export function GuestOnlyRoute({ children }: GuestOnlyRouteProps) {
 
   if (isLoading) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-slate-50">
+      <Layout className="flex min-h-screen items-center justify-center">
         <Spin size="large" />
-      </div>
+      </Layout>
     );
   }
 
   if (data) {
-    return <Navigate to="/" replace />;
+    return <Navigate to={getDefaultHomePath()} replace />;
   }
 
   return <>{children}</>;

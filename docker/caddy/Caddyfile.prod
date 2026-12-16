@@ -21,6 +21,10 @@
 		}
 	}
 
+	# Prevent stale PWA Service Worker & Web App Manifest caching
+	@pwa_meta path /sw.js /workbox-*.js /manifest.webmanifest /registerSW.js
+	header @pwa_meta Cache-Control "no-cache, no-store, must-revalidate"
+
 	# Serve React static build with SPA fallback
 	handle {
 		root * /srv/web

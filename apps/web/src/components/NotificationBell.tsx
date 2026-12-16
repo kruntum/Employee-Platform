@@ -1,6 +1,6 @@
 import { BellOutlined, CheckOutlined } from "@ant-design/icons";
 import type { NotificationItem } from "@employee-platform/shared";
-import { Badge, Button, Empty, Popover, Space, Tag, Typography } from "antd";
+import { Badge, Button, Empty, Popover, Space, Tag, Typography, theme } from "antd";
 import { useState } from "react";
 import { useNavigate } from "react-router";
 import {
@@ -8,6 +8,7 @@ import {
   useMarkNotificationReadMutation,
   useNotificationsQuery,
 } from "../features/system/useSystemCore";
+import { useT } from "../i18n";
 
 const TYPE_COLORS: Record<string, string> = {
   announcement: "blue",
@@ -18,6 +19,8 @@ const TYPE_COLORS: Record<string, string> = {
 export function NotificationBell() {
   const [open, setOpen] = useState(false);
   const navigate = useNavigate();
+  const { t } = useT();
+  const { token } = theme.useToken();
   const query = useNotificationsQuery(15);
   const markReadMutation = useMarkNotificationReadMutation();
   const markAllMutation = useMarkAllNotificationsReadMutation();
@@ -37,8 +40,11 @@ export function NotificationBell() {
 
   const content = (
     <div className="w-80">
-      <div className="mb-2 flex items-center justify-between border-b border-slate-100 pb-2">
-        <Typography.Text strong>Notifications</Typography.Text>
+      <div
+        className="mb-2 flex items-center justify-between pb-2"
+        style={{ borderBottom: `1px solid ${token.colorBorderSecondary}` }}
+      >
+        <Typography.Text strong>{t("notif.title")}</Typography.Text>
         {unreadCount > 0 && (
           <Button
             type="link"
@@ -47,7 +53,7 @@ export function NotificationBell() {
             loading={markAllMutation.isPending}
             onClick={() => void markAllMutation.mutateAsync()}
           >
-            Mark all read
+            {t("notif.markAllRead")}
           </Button>
         )}
       </div>
@@ -55,7 +61,7 @@ export function NotificationBell() {
       {items.length === 0 ? (
         <Empty
           image={Empty.PRESENTED_IMAGE_SIMPLE}
-          description="No notifications yet"
+          description={t("notif.empty")}
           className="my-4"
         />
       ) : (
@@ -65,11 +71,13 @@ export function NotificationBell() {
               key={item.id}
               type="button"
               onClick={() => void handleClickItem(item)}
-              className={`w-full rounded border p-2.5 text-left transition-colors ${
-                item.isRead
-                  ? "border-slate-100 bg-white hover:bg-slate-50"
-                  : "border-blue-100 bg-blue-50/50 hover:bg-blue-50"
-              }`}
+              className="w-full cursor-pointer rounded p-2.5 text-left transition-colors"
+              style={{
+                border: `1px solid ${item.isRead ? token.colorBorderSecondary : token.colorPrimaryBorder}`,
+                background: item.isRead
+                  ? token.colorBgContainer
+                  : token.colorPrimaryBg,
+              }}
             >
               <div className="flex items-center justify-between gap-2">
                 <Space size={6}>

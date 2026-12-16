@@ -18,6 +18,7 @@ import {
   useSystemSettingsQuery,
   useUpdateSystemSettingsMutation,
 } from "../features/system/useSystemCore";
+import { useT } from "../i18n";
 
 interface SettingsFormValues {
   companyName: string;
@@ -42,6 +43,7 @@ const TIMEZONE_OPTIONS = [
 
 export function SystemSettingsPage() {
   const { message } = AntdApp.useApp();
+  const { bi } = useT();
   const settingsQuery = useSystemSettingsQuery();
   const updateSettingsMutation = useUpdateSystemSettingsMutation();
   const broadcastMutation = useBroadcastNotificationMutation();
@@ -64,10 +66,12 @@ export function SystemSettingsPage() {
   const handleSaveSettings = async (values: SettingsFormValues) => {
     try {
       await updateSettingsMutation.mutateAsync(values);
-      message.success("System settings saved");
+      message.success(bi("บันทึกการตั้งค่าระบบเรียบร้อยแล้ว", "System settings saved"));
     } catch (err) {
       message.error(
-        err instanceof Error ? err.message : "Failed to save settings"
+        err instanceof Error
+          ? err.message
+          : bi("บันทึกการตั้งค่าไม่สำเร็จ", "Failed to save settings")
       );
     }
   };
@@ -81,12 +85,17 @@ export function SystemSettingsPage() {
         link: values.link?.trim() || null,
       });
       message.success(
-        `Announcement sent to ${res.data.sentCount} active user(s)`
+        bi(
+          `ส่งประกาศแจ้งเตือนไปยังผู้ใช้ที่ใช้งานอยู่ ${res.data.sentCount} คนแล้ว`,
+          `Announcement sent to ${res.data.sentCount} active user(s)`
+        )
       );
       broadcastForm.resetFields();
     } catch (err) {
       message.error(
-        err instanceof Error ? err.message : "Failed to send announcement"
+        err instanceof Error
+          ? err.message
+          : bi("ส่งประกาศไม่สำเร็จ", "Failed to send announcement")
       );
     }
   };
@@ -103,31 +112,39 @@ export function SystemSettingsPage() {
     <div className="space-y-6">
       <div>
         <Typography.Title level={3} className="!mb-0">
-          System Settings
+          {bi("ตั้งค่าระบบ", "System Settings")}
         </Typography.Title>
         <Typography.Text type="secondary">
-          Configure company-wide preferences and send system announcements
+          {bi(
+            "กำหนดค่าพื้นฐานขององค์กรและส่งประกาศแจ้งเตือนถึงพนักงานทุกคน",
+            "Configure company-wide preferences and send system announcements"
+          )}
         </Typography.Text>
       </div>
 
       <Row gutter={[16, 16]}>
         <Col xs={24} lg={13}>
-          <Card title="Organization Preferences">
+          <Card title={bi("ตั้งค่าองค์กร", "Organization Preferences")}>
             <Form<SettingsFormValues>
               form={settingsForm}
               layout="vertical"
               onFinish={(values) => void handleSaveSettings(values)}
             >
               <Form.Item
-                label="Company Name"
+                label={bi("ชื่อบริษัท / องค์กร", "Company Name")}
                 name="companyName"
-                rules={[{ required: true, message: "Company name is required" }]}
+                rules={[
+                  {
+                    required: true,
+                    message: bi("กรุณากรอกชื่อบริษัท", "Company name is required"),
+                  },
+                ]}
               >
                 <Input placeholder="e.g. Acme Thailand Co., Ltd." />
               </Form.Item>
 
               <Form.Item
-                label="Default Timezone"
+                label={bi("เขตเวลาเริ่มต้น", "Default Timezone")}
                 name="timezone"
                 rules={[{ required: true }]}
               >
@@ -140,7 +157,7 @@ export function SystemSettingsPage() {
               </Form.Item>
 
               <Form.Item
-                label="Date Display Format"
+                label={bi("รูปแบบการแสดงวันที่", "Date Display Format")}
                 name="dateFormat"
                 rules={[{ required: true }]}
               >
@@ -154,7 +171,7 @@ export function SystemSettingsPage() {
               </Form.Item>
 
               <Form.Item
-                label="In-App Notifications Enabled"
+                label={bi("เปิดใช้งานการแจ้งเตือนในระบบ", "In-App Notifications Enabled")}
                 name="notificationsEnabled"
                 valuePropName="checked"
               >
@@ -167,14 +184,14 @@ export function SystemSettingsPage() {
                 icon={<SaveOutlined />}
                 loading={updateSettingsMutation.isPending}
               >
-                Save Settings
+                {bi("บันทึกการตั้งค่า", "Save Settings")}
               </Button>
             </Form>
           </Card>
         </Col>
 
         <Col xs={24} lg={11}>
-          <Card title="Broadcast Company Announcement">
+          <Card title={bi("ส่งประกาศแจ้งเตือนทั้งบริษัท", "Broadcast Company Announcement")}>
             <Form<BroadcastFormValues>
               form={broadcastForm}
               layout="vertical"
@@ -182,36 +199,51 @@ export function SystemSettingsPage() {
               onFinish={(values) => void handleBroadcast(values)}
             >
               <Form.Item
-                label="Type"
+                label={bi("ประเภท", "Type")}
                 name="type"
                 rules={[{ required: true }]}
               >
                 <Select
                   options={[
-                    { label: "Announcement", value: "announcement" },
-                    { label: "Info", value: "info" },
-                    { label: "Warning", value: "warning" },
+                    { label: bi("ประกาศ", "Announcement"), value: "announcement" },
+                    { label: bi("ข้อมูลทั่วไป", "Info"), value: "info" },
+                    { label: bi("คำเตือน", "Warning"), value: "warning" },
                   ]}
                 />
               </Form.Item>
               <Form.Item
-                label="Title"
+                label={bi("หัวข้อ", "Title")}
                 name="title"
-                rules={[{ required: true, message: "Title is required" }]}
+                rules={[
+                  {
+                    required: true,
+                    message: bi("กรุณากรอกหัวข้อ", "Title is required"),
+                  },
+                ]}
               >
-                <Input placeholder="e.g. Scheduled Maintenance Tonight" />
+                <Input
+                  placeholder={bi(
+                    "เช่น แจ้งปิดปรับปรุงระบบคืนนี้",
+                    "e.g. Scheduled Maintenance Tonight"
+                  )}
+                />
               </Form.Item>
               <Form.Item
-                label="Message"
+                label={bi("ข้อความ", "Message")}
                 name="body"
-                rules={[{ required: true, message: "Message is required" }]}
+                rules={[
+                  {
+                    required: true,
+                    message: bi("กรุณากรอกข้อความ", "Message is required"),
+                  },
+                ]}
               >
                 <Input.TextArea
                   rows={3}
-                  placeholder="Write announcement details..."
+                  placeholder={bi("รายละเอียดประกาศ...", "Write announcement details...")}
                 />
               </Form.Item>
-              <Form.Item label="Optional Internal Link" name="link">
+              <Form.Item label={bi("ลิงก์ภายใน (ไม่บังคับ)", "Optional Internal Link")} name="link">
                 <Input placeholder="e.g. /profile or /employees" />
               </Form.Item>
 
@@ -221,7 +253,7 @@ export function SystemSettingsPage() {
                 icon={<NotificationOutlined />}
                 loading={broadcastMutation.isPending}
               >
-                Send to All Active Users
+                {bi("ส่งถึงผู้ใช้ที่ใช้งานอยู่ทั้งหมด", "Send to All Active Users")}
               </Button>
             </Form>
           </Card>

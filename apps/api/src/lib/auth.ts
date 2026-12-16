@@ -34,8 +34,8 @@ export const auth = betterAuth({
     },
   },
   session: {
-    expiresIn: 60 * 60 * 24 * 7, // 7 days
-    updateAge: 60 * 60 * 24, // refresh session every 24h
+    expiresIn: env.SESSION_EXPIRES_IN_SECONDS, // Default: 30 days persistent session
+    updateAge: env.SESSION_UPDATE_AGE_SECONDS, // Refresh active sessions every 24h
   },
   databaseHooks: {
     session: {
@@ -72,8 +72,9 @@ export const auth = betterAuth({
   },
   plugins: [
     username({
-      minUsernameLength: 3,
+      minUsernameLength: 2,
       maxUsernameLength: 30,
+      usernameValidator: (u) => /^[a-zA-Z0-9._-]+$/.test(u),
     }),
   ],
 });

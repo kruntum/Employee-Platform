@@ -36,6 +36,16 @@ const DEFAULT_ROLES: Array<{
       PERMISSIONS.ROLE_VIEW,
       PERMISSIONS.ROLE_MANAGE,
       PERMISSIONS.PERMISSION_VIEW,
+      PERMISSIONS.ERROR_RECORD_VIEW,
+      PERMISSIONS.ERROR_RECORD_CREATE,
+      PERMISSIONS.ERROR_RECORD_MANAGE,
+      PERMISSIONS.ERROR_RECORD_IMPORT,
+      PERMISSIONS.EXPORT_JOB_IMPORT,
+      PERMISSIONS.ERROR_RECORD_COST_VIEW,
+      PERMISSIONS.ATTENDANCE_VIEW,
+      PERMISSIONS.ATTENDANCE_CHECKIN,
+      PERMISSIONS.ATTENDANCE_CHECKOUT,
+      PERMISSIONS.ATTENDANCE_MANAGE,
       PERMISSIONS.AUDIT_LOG_VIEW,
     ],
   },
@@ -51,9 +61,11 @@ const DEFAULT_ROLES: Array<{
       PERMISSIONS.EVALUATION_CREATE,
       PERMISSIONS.ERROR_RECORD_VIEW,
       PERMISSIONS.ERROR_RECORD_CREATE,
+      PERMISSIONS.ERROR_RECORD_COST_VIEW,
       PERMISSIONS.ATTENDANCE_VIEW,
       PERMISSIONS.ATTENDANCE_CHECKIN,
       PERMISSIONS.ATTENDANCE_CHECKOUT,
+      PERMISSIONS.ATTENDANCE_MANAGE,
     ],
   },
   {
@@ -80,7 +92,128 @@ async function seed() {
   try {
     console.log("Seeding permissions registry and default system roles...");
 
+    const DEFAULT_DOCUMENT_TYPES = [
+      { code: "DEC", name: "Customs Declaration", description: "Export customs declaration form" },
+      { code: "INV", name: "Commercial Invoice", description: "Export commercial invoice" },
+      { code: "PL", name: "Packing List", description: "Shipment packing list" },
+      { code: "BL", name: "Bill of Lading", description: "Ocean/Air bill of lading (B/L or AWB)" },
+      { code: "CO", name: "Certificate of Origin", description: "Form D / E / AK / General C/O" },
+      { code: "PERMIT", name: "Export Permit / Phyto", description: "Phytosanitary, Health, or Licensing permit" },
+      { code: "OTHER", name: "Other Document", description: "Other export-related document" },
+    ] as const;
+
+    const DEFAULT_COST_TYPES = [
+      { code: "CUSTOMS_FINE", name: "Customs Fine", description: "Penalty or fine from customs authority" },
+      { code: "DOC_AMEND", name: "Document Amendment Fee", description: "Fee for amending B/L, C/O, or declaration" },
+      { code: "DEMURRAGE", name: "Demurrage / Detention", description: "Port storage, demurrage, or detention charges" },
+      { code: "COURIER_REWORK", name: "Courier / Rework Fee", description: "Re-issuance, courier, or operational rework fee" },
+      { code: "OTHER", name: "Other Cost", description: "Other error-related cost" },
+    ] as const;
+
     await db.transaction(async (tx) => {
+      // 0. Upsert default Error Reporting lookup options (no fake employees or accounts)
+      for (const dt of DEFAULT_DOCUMENT_TYPES) {
+        await tx
+          .insert(schema.errorDocumentTypes)
+          .values({ code: dt.code, name: dt.name, description: dt.description, isActive: true })
+          .onConflictDoNothing();
+      }
+      for (const ct of DEFAULT_COST_TYPES) {
+        await tx
+          .insert(schema.errorCostTypes)
+          .values({ code: ct.code, name: ct.name, description: ct.description, isActive: true })
+          .onConflictDoNothing();
+      }
+
+      // 0b. Upsert initial 3 company sites & default geofences (Admin can edit coordinates anytime)
+      const DEFAULT_SITES = [
+        {
+          code: "NONG_KHAI",
+          nameTh: "สาขาหนองคาย",
+          nameEn: "Nong Khai",
+          address: "Nong Khai Office (placeholder coordinates — update in Admin Settings)",
+          latitude: 17.8783,
+          longitude: 102.742,
+          radiusMeters: 150,
+          priority: 10,
+        },
+        {
+          code: "NAKHON_PHANOM",
+          nameTh: "สาขานครพนม",
+          nameEn: "Nakhon Phanom",
+          address: "Nakhon Phanom Office (placeholder coordinates — update in Admin Settings)",
+          latitude: 17.392,
+          longitude: 104.7695,
+          radiusMeters: 150,
+          priority: 10,
+        },
+        {
+          code: "LAEM_CHABANG",
+          nameTh: "สาขาแหลมฉบัง",
+          nameEn: "Laem Chabang",
+          address: "Laem Chabang Office (placeholder coordinates — update in Admin Settings)",
+          latitude: 13.0827,
+          longitude: 100.8831,
+          radiusMeters: 150,
+          priority: 10,
+        },
+      ] as const;
+
+      for (const siteDef of DEFAULT_SITES) {
+        const [insertedSite] = await tx
+          .insert(schema.companySites)
+          .values({
+            code: siteDef.code,
+            nameTh: siteDef.nameTh,
+            nameEn: siteDef.nameEn,
+            address: siteDef.address,
+            isActive: true,
+          })
+          .onConflictDoNothing({ target: schema.companySites.code })
+          .returning();
+
+        if (insertedSite) {
+          await tx.insert(schema.siteGeofences).values({
+            siteId: insertedSite.id,
+            name: `${siteDef.nameEn} Main Area`,
+            latitude: siteDef.latitude,
+            longitude: siteDef.longitude,
+            radiusMeters: siteDef.radiusMeters,
+            priority: siteDef.priority,
+            isActive: true,
+          });
+        }
+      }
+
+      // 0c. Default attendance system settings (idempotent)
+      const DEFAULT_ATTENDANCE_SETTINGS = [
+        {
+          key: "attendance.gps_warn_accuracy_meters",
+          value: 80,
+          description: "GPS accuracy threshold (meters) above which attendance is flagged as suspicious",
+        },
+        {
+          key: "attendance.gps_max_accuracy_meters",
+          value: 250,
+          description: "Maximum allowed GPS accuracy (meters); readings worse than this are rejected",
+        },
+        {
+          key: "attendance.retention_days",
+          value: 365,
+          description: "Attendance photo evidence retention period in days (default: 1 year)",
+        },
+      ] as const;
+
+      for (const setting of DEFAULT_ATTENDANCE_SETTINGS) {
+        await tx
+          .insert(schema.systemSettings)
+          .values({
+            key: setting.key,
+            value: setting.value,
+            description: setting.description,
+          })
+          .onConflictDoNothing({ target: schema.systemSettings.key });
+      }
       // 1. Upsert all developer-defined permissions
       for (const perm of PERMISSION_REGISTRY) {
         await tx

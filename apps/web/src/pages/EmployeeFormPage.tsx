@@ -27,6 +27,7 @@ import {
   usePositionsQuery,
   useUpdateMemberMutation,
 } from "../features/organization/useOrganization";
+import { useT } from "../i18n";
 
 interface EmployeeFormValues {
   employeeCode: string;
@@ -52,6 +53,7 @@ export function EmployeeFormPage() {
   const isEdit = Boolean(id);
   const navigate = useNavigate();
   const { message } = AntdApp.useApp();
+  const { bi } = useT();
   const [form] = Form.useForm<EmployeeFormValues>();
 
   const memberQuery = useMemberQuery(id);
@@ -125,7 +127,7 @@ export function EmployeeFormPage() {
             ...(values.password ? { password: values.password } : {}),
           },
         });
-        message.success("Employee updated");
+        message.success(bi("อัปเดตข้อมูลพนักงานเรียบร้อยแล้ว", "Employee updated"));
         navigate(`/employees/${id}`);
       } else {
         const res = await createMutation.mutateAsync({
@@ -144,12 +146,14 @@ export function EmployeeFormPage() {
           profileImageUrl: values.profileImageUrl || null,
           roleCodes: values.roleCodes,
         });
-        message.success("Employee created");
+        message.success(bi("เพิ่มพนักงานเรียบร้อยแล้ว", "Employee created"));
         navigate(`/employees/${res.data.id}`);
       }
     } catch (err) {
       message.error(
-        err instanceof Error ? err.message : "Failed to save employee"
+        err instanceof Error
+          ? err.message
+          : bi("บันทึกข้อมูลพนักงานไม่สำเร็จ", "Failed to save employee")
       );
     }
   };
@@ -169,10 +173,10 @@ export function EmployeeFormPage() {
           icon={<ArrowLeftOutlined />}
           onClick={() => navigate(isEdit && id ? `/employees/${id}` : "/employees")}
         >
-          Back
+          {bi("ย้อนกลับ", "Back")}
         </Button>
         <Typography.Title level={3} className="!mb-0">
-          {isEdit ? "Edit Employee" : "Add New Employee"}
+          {isEdit ? bi("แก้ไขข้อมูลพนักงาน", "Edit Employee") : bi("เพิ่มพนักงานใหม่", "Add New Employee")}
         </Typography.Title>
       </Space>
 
@@ -182,70 +186,70 @@ export function EmployeeFormPage() {
           layout="vertical"
           onFinish={(v) => void onFinish(v)}
         >
-          <Typography.Title level={5}>Employee Profile</Typography.Title>
+          <Typography.Title level={5}>{bi("ข้อมูลพนักงาน", "Employee Profile")}</Typography.Title>
           <Row gutter={16}>
             <Col xs={24} sm={8}>
               <Form.Item
-                label="Employee Code"
+                label={bi("รหัสพนักงาน (HR ID)", "Employee Code")}
                 name="employeeCode"
-                rules={[{ required: true, message: "Code is required" }]}
+                rules={[{ required: true, message: bi("กรุณากรอกรหัสพนักงาน", "Code is required") }]}
               >
-                <Input placeholder="e.g. EMP-001" />
+                <Input placeholder="e.g. 018, EMP-001" />
               </Form.Item>
             </Col>
             <Col xs={24} sm={8}>
               <Form.Item
-                label="First Name"
+                label={bi("ชื่อจริง", "First Name")}
                 name="firstName"
-                rules={[{ required: true, message: "First name is required" }]}
+                rules={[{ required: true, message: bi("กรุณากรอกชื่อจริง", "First name is required") }]}
               >
-                <Input placeholder="First name" />
+                <Input placeholder={bi("ชื่อจริง", "First name")} />
               </Form.Item>
             </Col>
             <Col xs={24} sm={8}>
               <Form.Item
-                label="Last Name"
+                label={bi("นามสกุล", "Last Name")}
                 name="lastName"
-                rules={[{ required: true, message: "Last name is required" }]}
+                rules={[{ required: true, message: bi("กรุณากรอกนามสกุล", "Last name is required") }]}
               >
-                <Input placeholder="Last name" />
+                <Input placeholder={bi("นามสกุล", "Last name")} />
               </Form.Item>
             </Col>
             <Col xs={24} sm={8}>
-              <Form.Item label="Nickname" name="nickname">
-                <Input placeholder="Optional" />
+              <Form.Item label={bi("ชื่อเล่น", "Nickname")} name="nickname">
+                <Input placeholder={bi("ไม่บังคับ", "Optional")} />
               </Form.Item>
             </Col>
             <Col xs={24} sm={8}>
               <Form.Item
-                label="Company Email"
+                label={bi("อีเมลบริษัท", "Company Email")}
                 name="email"
                 rules={[
-                  { required: true, message: "Email is required" },
-                  { type: "email", message: "Invalid email" },
+                  { required: true, message: bi("กรุณากรอกอีเมล", "Email is required") },
+                  { type: "email", message: bi("รูปแบบอีเมลไม่ถูกต้อง", "Invalid email") },
                 ]}
               >
                 <Input placeholder="employee@company.local" />
               </Form.Item>
             </Col>
             <Col xs={24} sm={8}>
-              <Form.Item label="Phone" name="phone">
+              <Form.Item label={bi("เบอร์โทรศัพท์", "Phone")} name="phone">
                 <Input placeholder="e.g. 081-234-5678" />
               </Form.Item>
             </Col>
           </Row>
 
           <Divider />
-          <Typography.Title level={5}>Organization &amp; Employment</Typography.Title>
+          <Typography.Title level={5}>{bi("สังกัดและการจ้างงาน", "Organization & Employment")}</Typography.Title>
           <Row gutter={16}>
             <Col xs={24} sm={12}>
               <Form.Item
-                label="Department"
+                label={bi("แผนก / ทีม", "Department")}
                 name="departmentId"
-                rules={[{ required: true, message: "Department is required" }]}
+                rules={[{ required: true, message: bi("กรุณาเลือกแผนก", "Department is required") }]}
               >
                 <Select
-                  placeholder="Select department"
+                  placeholder={bi("เลือกแผนก", "Select department")}
                   loading={departmentsQuery.isLoading}
                   options={(departmentsQuery.data?.data ?? []).map((d) => ({
                     label: `${d.code} — ${d.name}`,
@@ -256,12 +260,12 @@ export function EmployeeFormPage() {
             </Col>
             <Col xs={24} sm={12}>
               <Form.Item
-                label="Position"
+                label={bi("ตำแหน่ง", "Position")}
                 name="positionId"
-                rules={[{ required: true, message: "Position is required" }]}
+                rules={[{ required: true, message: bi("กรุณาเลือกตำแหน่ง", "Position is required") }]}
               >
                 <Select
-                  placeholder="Select position"
+                  placeholder={bi("เลือกตำแหน่ง", "Select position")}
                   loading={positionsQuery.isLoading}
                   options={(positionsQuery.data?.data ?? []).map((p) => ({
                     label: `${p.code} — ${p.name}`,
@@ -272,7 +276,7 @@ export function EmployeeFormPage() {
             </Col>
             <Col xs={24} sm={8}>
               <Form.Item
-                label="Employment Status"
+                label={bi("สถานะการทำงาน", "Employment Status")}
                 name="employmentStatus"
                 rules={[{ required: true }]}
               >
@@ -286,16 +290,16 @@ export function EmployeeFormPage() {
             </Col>
             <Col xs={24} sm={8}>
               <Form.Item
-                label="Hire Date"
+                label={bi("วันที่เริ่มงาน", "Hire Date")}
                 name="hireDate"
-                rules={[{ required: true, message: "Hire date is required" }]}
+                rules={[{ required: true, message: bi("กรุณาระบุวันที่เริ่มงาน", "Hire date is required") }]}
               >
                 <DatePicker className="w-full" format="YYYY-MM-DD" />
               </Form.Item>
             </Col>
             {isEdit && (
               <Col xs={24} sm={8}>
-                <Form.Item label="Resigned / End Date" name="resignedAt">
+                <Form.Item label={bi("วันที่ลาออก / พ้นสภาพ", "Resigned / End Date")} name="resignedAt">
                   <DatePicker className="w-full" format="YYYY-MM-DD" />
                 </Form.Item>
               </Col>
@@ -303,15 +307,15 @@ export function EmployeeFormPage() {
           </Row>
 
           <Divider />
-          <Typography.Title level={5}>Login Account</Typography.Title>
+          <Typography.Title level={5}>{bi("บัญชีเข้าสู่ระบบ", "Login Account")}</Typography.Title>
           <Row gutter={16}>
             <Col xs={24} sm={8}>
               <Form.Item
-                label="Username"
+                label={bi("ชื่อผู้ใช้ (Username)", "Username")}
                 name="username"
                 rules={[
-                  { required: true, message: "Username is required" },
-                  { min: 3, message: "Minimum 3 characters" },
+                  { required: true, message: bi("กรุณากรอกชื่อผู้ใช้", "Username is required") },
+                  { min: 2, message: bi("อย่างน้อย 2 ตัวอักษร", "Minimum 2 characters") },
                 ]}
               >
                 <Input placeholder="e.g. somchai.k" />
@@ -319,7 +323,11 @@ export function EmployeeFormPage() {
             </Col>
             <Col xs={24} sm={8}>
               <Form.Item
-                label={isEdit ? "Reset Password (optional)" : "Initial Password"}
+                label={
+                  isEdit
+                    ? bi("รีเซ็ตรหัสผ่าน (ไม่บังคับ)", "Reset Password (optional)")
+                    : bi("รหัสผ่านเริ่มต้น", "Initial Password")
+                }
                 name="password"
                 rules={
                   isEdit
@@ -329,21 +337,21 @@ export function EmployeeFormPage() {
                             !val || val.length >= 8
                               ? Promise.resolve()
                               : Promise.reject(
-                                  new Error("Minimum 8 characters")
+                                  new Error(bi("อย่างน้อย 8 ตัวอักษร", "Minimum 8 characters"))
                                 ),
                         },
                       ]
                     : [
-                        { required: true, message: "Password is required" },
-                        { min: 8, message: "Minimum 8 characters" },
+                        { required: true, message: bi("กรุณากรอกรหัสผ่าน", "Password is required") },
+                        { min: 8, message: bi("อย่างน้อย 8 ตัวอักษร", "Minimum 8 characters") },
                       ]
                 }
               >
                 <Input.Password
                   placeholder={
                     isEdit
-                      ? "Leave blank to keep current password"
-                      : "At least 8 characters"
+                      ? bi("เว้นว่างหากไม่ต้องการเปลี่ยน", "Leave blank to keep current password")
+                      : bi("อย่างน้อย 8 ตัวอักษร", "At least 8 characters")
                   }
                 />
               </Form.Item>
@@ -351,10 +359,10 @@ export function EmployeeFormPage() {
             {!isEdit ? (
               <Col xs={24} sm={8}>
                 <Form.Item
-                  label="Initial Roles"
+                  label={bi("บทบาทเริ่มต้น", "Initial Roles")}
                   name="roleCodes"
                   rules={[
-                    { required: true, message: "Select at least one role" },
+                    { required: true, message: bi("กรุณาเลือกอย่างน้อย 1 บทบาท", "Select at least one role") },
                   ]}
                 >
                   <Select
@@ -369,7 +377,7 @@ export function EmployeeFormPage() {
             ) : (
               <Col xs={24} sm={8}>
                 <Form.Item
-                  label="Login Enabled"
+                  label={bi("เปิดใช้งานการเข้าสู่ระบบ", "Login Enabled")}
                   name="isActive"
                   valuePropName="checked"
                 >
@@ -380,13 +388,13 @@ export function EmployeeFormPage() {
           </Row>
 
           <div className="mt-4 flex justify-end gap-2">
-            <Button onClick={() => navigate("/employees")}>Cancel</Button>
+            <Button onClick={() => navigate("/employees")}>{bi("ยกเลิก", "Cancel")}</Button>
             <Button
               type="primary"
               htmlType="submit"
               loading={createMutation.isPending || updateMutation.isPending}
             >
-              {isEdit ? "Save Changes" : "Create Employee"}
+              {isEdit ? bi("บันทึกการเปลี่ยนแปลง", "Save Changes") : bi("เพิ่มพนักงาน", "Create Employee")}
             </Button>
           </div>
         </Form>

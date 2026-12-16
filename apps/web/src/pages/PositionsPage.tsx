@@ -31,6 +31,7 @@ import {
   usePositionsQuery,
   useUpdatePositionMutation,
 } from "../features/organization/useOrganization";
+import { useT } from "../i18n";
 
 interface PositionFormValues {
   code: string;
@@ -41,6 +42,7 @@ interface PositionFormValues {
 
 export function PositionsPage() {
   const { message } = AntdApp.useApp();
+  const { bi } = useT();
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(20);
   const [search, setSearch] = useState("");
@@ -90,7 +92,7 @@ export function PositionsPage() {
             isActive: values.isActive,
           },
         });
-        message.success("Position updated");
+        message.success(bi("อัปเดตตำแหน่งงานเรียบร้อยแล้ว", "Position updated"));
       } else {
         await createMutation.mutateAsync({
           code: values.code,
@@ -98,12 +100,14 @@ export function PositionsPage() {
           description: values.description || null,
           isActive: values.isActive,
         });
-        message.success("Position created");
+        message.success(bi("สร้างตำแหน่งงานเรียบร้อยแล้ว", "Position created"));
       }
       setModalOpen(false);
     } catch (err) {
       message.error(
-        err instanceof Error ? err.message : "Failed to save position"
+        err instanceof Error
+          ? err.message
+          : bi("บันทึกตำแหน่งงานไม่สำเร็จ", "Failed to save position")
       );
     }
   };
@@ -111,48 +115,50 @@ export function PositionsPage() {
   const handleDelete = async (id: string) => {
     try {
       await deleteMutation.mutateAsync(id);
-      message.success("Position deleted");
+      message.success(bi("ลบตำแหน่งงานเรียบร้อยแล้ว", "Position deleted"));
     } catch (err) {
       message.error(
-        err instanceof Error ? err.message : "Failed to delete position"
+        err instanceof Error
+          ? err.message
+          : bi("ลบตำแหน่งงานไม่สำเร็จ", "Failed to delete position")
       );
     }
   };
 
   const columns: ColumnsType<PositionItem> = [
     {
-      title: "Code",
+      title: bi("รหัส", "Code"),
       dataIndex: "code",
       key: "code",
       render: (val: string) => <CodeTag>{val}</CodeTag>,
     },
-    { title: "Name", dataIndex: "name", key: "name" },
+    { title: bi("ชื่อตำแหน่ง", "Name"), dataIndex: "name", key: "name" },
     {
-      title: "Description",
+      title: bi("รายละเอียด", "Description"),
       dataIndex: "description",
       key: "description",
       render: (val: string | null) => val ?? "—",
     },
     {
-      title: "Employees",
+      title: bi("พนักงาน", "Employees"),
       dataIndex: "employeeCount",
       key: "employeeCount",
       render: (val: number) => <Tag>{val}</Tag>,
     },
     {
-      title: "Status",
+      title: bi("สถานะ", "Status"),
       dataIndex: "isActive",
       key: "isActive",
       render: (val: boolean) => (
         <Tag color={val ? "green" : "default"}>
-          {val ? "Active" : "Inactive"}
+          {val ? bi("ใช้งานอยู่", "Active") : bi("ปิดใช้งาน", "Inactive")}
         </Tag>
       ),
     },
     ...(canManage
       ? [
           {
-            title: "Actions",
+            title: bi("จัดการ", "Actions"),
             key: "actions",
             fixed: "right" as const,
             render: (_: unknown, record: PositionItem) => (
@@ -162,11 +168,14 @@ export function PositionsPage() {
                   icon={<EditOutlined />}
                   onClick={() => openEdit(record)}
                 >
-                  Edit
+                  {bi("แก้ไข", "Edit")}
                 </Button>
                 <Popconfirm
-                  title="Delete this position?"
-                  description="Only positions with 0 employees can be deleted."
+                  title={bi("ยืนยันลบตำแหน่งนี้?", "Delete this position?")}
+                  description={bi(
+                    "สามารถลบได้เฉพาะตำแหน่งที่ไม่มีพนักงานดำรงตำแหน่งอยู่",
+                    "Only positions with 0 employees can be deleted."
+                  )}
                   onConfirm={() => void handleDelete(record.id)}
                   disabled={record.employeeCount > 0}
                 >
@@ -176,7 +185,7 @@ export function PositionsPage() {
                     icon={<DeleteOutlined />}
                     disabled={record.employeeCount > 0}
                   >
-                    Delete
+                    {bi("ลบ", "Delete")}
                   </Button>
                 </Popconfirm>
               </Space>
@@ -189,12 +198,15 @@ export function PositionsPage() {
   return (
     <div className="flex h-full min-h-0 flex-col gap-3">
       <PageHeader
-        title="Positions"
-        subtitle="Manage job titles and positions across the company"
+        title={bi("ตำแหน่งงาน", "Positions")}
+        subtitle={bi(
+          "จัดการตำแหน่งงานมาตรฐานภายในบริษัท",
+          "Manage job titles and positions across the company"
+        )}
         extra={
           canManage && (
             <Button type="primary" icon={<PlusOutlined />} onClick={openCreate}>
-              New Position
+              {bi("เพิ่มตำแหน่ง", "New Position")}
             </Button>
           )
         }
@@ -211,7 +223,7 @@ export function PositionsPage() {
               allowClear
               className="max-w-xs"
               prefix={<SearchOutlined className="text-slate-400" />}
-              placeholder="Search code or name..."
+              placeholder={bi("ค้นหารหัสหรือชื่อตำแหน่ง...", "Search code or name...")}
               value={search}
               onChange={(e) => {
                 setSearch(e.target.value);
@@ -220,7 +232,7 @@ export function PositionsPage() {
             />
             <Select
               allowClear
-              placeholder="Status"
+              placeholder={bi("สถานะ", "Status")}
               className="w-36"
               value={isActiveFilter}
               onChange={(val) => {
@@ -228,8 +240,8 @@ export function PositionsPage() {
                 setPage(1);
               }}
               options={[
-                { label: "Active", value: true },
-                { label: "Inactive", value: false },
+                { label: bi("ใช้งานอยู่", "Active"), value: true },
+                { label: bi("ปิดใช้งาน", "Inactive"), value: false },
               ]}
             />
           </>
@@ -246,7 +258,11 @@ export function PositionsPage() {
       />
 
       <Modal
-        title={editing ? `Edit Position: ${editing.code}` : "New Position"}
+        title={
+          editing
+            ? bi(`แก้ไขตำแหน่ง: ${editing.code}`, `Edit Position: ${editing.code}`)
+            : bi("เพิ่มตำแหน่งใหม่", "New Position")
+        }
         open={modalOpen}
         onCancel={() => setModalOpen(false)}
         onOk={() => form.submit()}
@@ -259,26 +275,26 @@ export function PositionsPage() {
           onFinish={(v) => void handleSubmit(v)}
         >
           <Form.Item
-            label="Code"
+            label={bi("รหัสตำแหน่ง", "Code")}
             name="code"
             rules={[
-              { required: true, message: "Code is required" },
-              { min: 2, message: "Minimum 2 characters" },
+              { required: true, message: bi("กรุณากรอกรหัสตำแหน่ง", "Code is required") },
+              { min: 2, message: bi("อย่างน้อย 2 ตัวอักษร", "Minimum 2 characters") },
             ]}
           >
-            <Input placeholder="e.g. SWE, PM, HR_MGR" />
+            <Input placeholder="e.g. SWE, CS, SPEC" />
           </Form.Item>
           <Form.Item
-            label="Position Name"
+            label={bi("ชื่อตำแหน่ง", "Position Name")}
             name="name"
-            rules={[{ required: true, message: "Name is required" }]}
+            rules={[{ required: true, message: bi("กรุณากรอกชื่อตำแหน่ง", "Name is required") }]}
           >
-            <Input placeholder="e.g. Software Engineer" />
+            <Input placeholder={bi("เช่น เจ้าหน้าที่ส่งออก", "e.g. Software Engineer")} />
           </Form.Item>
-          <Form.Item label="Description" name="description">
-            <Input.TextArea rows={3} placeholder="Optional" />
+          <Form.Item label={bi("รายละเอียด", "Description")} name="description">
+            <Input.TextArea rows={3} placeholder={bi("ไม่บังคับ", "Optional")} />
           </Form.Item>
-          <Form.Item label="Active" name="isActive" valuePropName="checked">
+          <Form.Item label={bi("เปิดใช้งาน", "Active")} name="isActive" valuePropName="checked">
             <Switch />
           </Form.Item>
         </Form>

@@ -18,7 +18,7 @@ Production-ready internal **Employee Management & Operations Platform** designed
   - Atomic employee onboarding (creates auth user, credential account, roles, employee profile, and audit log in a single transaction)
   - **History-preserving Offboarding**: resigned/terminated employees are never hard-deleted; employment status is separated from login access
 - **Role-Based Access Control (RBAC)**
-  - Fixed, developer-defined **Permission Registry** (22 permissions across 8 modules) — read-only from UI/API
+  - Fixed, developer-defined **Permission Registry** (24 permissions across 8 modules) — read-only from UI/API
   - System roles (`SUPER_ADMIN`, `ADMIN`, `MANAGER`, `STAFF`) + Custom roles with module-grouped permission matrix and data scopes (`own`, `department`, `all`)
   - Per-user **Role assignment** & **Permission overrides** (`ALLOW` / `DENY`, where `DENY` takes precedence)
   - Last active `SUPER_ADMIN` protection against deactivation or role removal
@@ -30,6 +30,13 @@ Production-ready internal **Employee Management & Operations Platform** designed
 - **Modern Compact-First UI/UX**
   - Token-driven UI density (`Compact` default, switchable to `Standard` / `Comfortable`) via Ant Design `theme.compactAlgorithm` + Zustand
   - Viewport-locked layout with zero double scrollbars, Flex-Fill single-line tables, pinned `Actions` columns, Accordion Sidebar, and Ant Design `DatePicker` / `RangePicker`
+- **Error Reporting / Error Cost Analysis Module (`/operations/*`)**
+  - Reuses core `employee_profiles` (text HR ID preserving leading zeros like `018`), `departments`, and `positions` without duplicating master data
+  - Separates **Job Operator** (`export_jobs`) from **Primary Responsible Party** (`error_reports`) and distinguishes **Company Customs Dept** (`COMPANY_CUSTOMS`) from **External Customs Authority** (`EXTERNAL_CUSTOMS`) with 1 primary party per error to prevent double counting
+  - **Error Reports (`/operations/error-reports`)**: Quick-Entry continuous bar, inline row editing, live duplicate Invoice/Container warnings, and Detail Drawer with multi-item `error_costs` (nullable unknown amounts — never auto-zeroed)
+  - **Export Jobs (`/operations/export-jobs`)**: Denominator register of export job units (`job_code` unique key, never keyed solely by Invoice) + Lookup Options (`error_document_types`, `error_cost_types`)
+  - **Error Cost Analytics (`/operations/error-analytics`)**: Exact 3-metric reporting (`errorReportCount`, distinct `affectedJobCount`, `totalExportJobCount`), honest Denominator Integrity guard (`errorRatePercent` withheld when denominator is missing/placeholder), multi-currency cost totals separated by currency, and 5 breakdown tabs
+  - **CSV / Excel Import Wizard (`/operations/error-import`)**: Upload `.csv`/`.xlsx`/`.xls`, pick sheet & map columns, preview row-by-row validation with inline editing/skipping, preserve raw values & leading-zero HR IDs, and deduplicate via SHA-256 fingerprint before commit
 
 ---
 
@@ -111,12 +118,24 @@ employee-platform/
 
 ---
 
-## Database Schema (15 Tables)
+## Database Schema (20 Tables)
 
 - **Authentication (Better Auth Owned):** `user` (+ `username`, `display_username`, `is_active`), `session`, `account`, `verification`
 - **Organization & HR:** `departments`, `positions`, `employee_profiles` (1:1 `user`, 1 `department`, 1 `position`, `employment_status`, `hire_date`, `resigned_at`)
 - **RBAC:** `roles`, `permissions`, `role_permissions` (with `scope`), `user_roles`, `user_permissions` (`ALLOW`/`DENY` + `scope`)
 - **System:** `audit_logs`, `notifications`, `system_settings`
+- **Error Reporting / Error Cost Analysis:** `error_document_types`, `error_cost_types`, `export_jobs`, `error_reports`, `error_costs`
+
+### Error Cost Analytics Formulas & Data Integrity Rules
+
+- **Error Reports (`errorReportCount`)**: Total number of `error_reports` rows matching the filters.
+- **Affected Export Jobs (`affectedJobCount`)**: `COUNT(DISTINCT error_reports.export_job_id)` so multiple errors on one export job are never double-counted.
+- **Total Export Jobs (`totalExportJobCount`)**: Count of `export_jobs` with `data_completeness != 'ERROR_ONLY_PLACEHOLDER'`.
+- **Error Rate (`errorRatePercent`)**:
+  - When `denominatorStatus === 'COMPLETE'` and `totalExportJobCount > 0`: `(affectedJobCount / totalExportJobCount) * 100`.
+  - When `totalExportJobCount === 0` (`MISSING_EXPORT_JOBS`) or `placeholderJobCount > 0` (`PARTIAL_DATA`): returns `null` with an explicit UI warning instead of displaying a misleading percentage.
+- **Multi-Currency & Unknown Costs**: Costs are grouped strictly by `currency` (never mixed). Items with unknown `amount` (`NULL`) are counted in `unknownCostCount` and excluded from `totalAmount` (never auto-converted to `0`).
+- **Seeding**: `bun run db:seed` seeds only RBAC roles/permissions and default lookup options (`error_document_types`, `error_cost_types`) — no fake employees or sample accounts are created.
 
 ---
 
@@ -221,5 +240,5 @@ The core platform, permission registry (`packages/shared/src/permissions.ts`), a
 
 - [ ] **Attendance** (Check-in / Check-out & Location-based Attendance)
 - [ ] **Employee Evaluation** (Performance reviews & approval workflow)
-- [ ] **Employee Error / Incident Records**
+- [x] **Employee Error / Incident Records (Error Reporting & Error Cost Analysis)**
 - [ ] **Advanced Reports & Exports**
