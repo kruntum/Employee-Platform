@@ -30,6 +30,7 @@ import { useState } from "react";
 import { useNavigate } from "react-router";
 import { CodeTag } from "../components/CodeTag";
 import { DataTableCard } from "../components/DataTableCard";
+import { EmployeeDetailDrawer } from "../components/EmployeeDetailDrawer";
 import { EmployeeFormDrawer } from "../components/EmployeeFormDrawer";
 import { EmploymentStatusTag } from "../components/EmploymentStatusTag";
 import { PageHeader } from "../components/PageHeader";
@@ -71,6 +72,8 @@ export function EmployeeListPage() {
   const [offboardForm] = Form.useForm<OffboardFormValues>();
   const [formDrawerOpen, setFormDrawerOpen] = useState(false);
   const [editingEmployee, setEditingEmployee] =
+    useState<EmployeeMemberItem | null>(null);
+  const [viewingEmployee, setViewingEmployee] =
     useState<EmployeeMemberItem | null>(null);
   const [exporting, setExporting] = useState(false);
 
@@ -240,7 +243,7 @@ export function EmployeeListPage() {
           <Button
             size="small"
             icon={<EyeOutlined />}
-            onClick={() => navigate(`/employees/${record.id}`)}
+            onClick={() => setViewingEmployee(record)}
           >
             {bi("ดูข้อมูล", "View")}
           </Button>
@@ -442,6 +445,15 @@ export function EmployeeListPage() {
           </Form.Item>
         </Form>
       </Modal>
+      <EmployeeDetailDrawer
+        open={Boolean(viewingEmployee)}
+        employee={viewingEmployee}
+        onClose={() => setViewingEmployee(null)}
+        onEdit={(emp) => {
+          setEditingEmployee(emp);
+          setFormDrawerOpen(true);
+        }}
+      />
       <EmployeeFormDrawer
         open={formDrawerOpen}
         employee={editingEmployee}

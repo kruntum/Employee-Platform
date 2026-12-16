@@ -125,6 +125,25 @@ export function EmployeeDetailPage() {
           <Descriptions.Item label={bi("ตำแหน่ง", "Position")}>
             {member.position.name} ({member.position.code})
           </Descriptions.Item>
+          <Descriptions.Item
+            label={bi("รูปแบบเวลาทำงาน / คิด OT", "Work Schedule & OT Mode")}
+            span={2}
+          >
+            <Tag
+              color={member.workScheduleMode === "FLEXIBLE" ? "cyan" : "default"}
+              className="!m-0"
+            >
+              {member.workScheduleMode === "FLEXIBLE"
+                ? bi(
+                    "ยืดหยุ่น / หลายรอบ — หน้างาน/Shipping (ครบ 8 ชม. + Multi-Session)",
+                    "Flexible / Split-Shift (8h threshold + Multi-Session)"
+                  )
+                : bi(
+                    "ปกติ — ออฟฟิศ (08:30–17:30, OT 18:00)",
+                    "Standard — Office (08:30–17:30)"
+                  )}
+            </Tag>
+          </Descriptions.Item>
           <Descriptions.Item label={bi("อีเมล", "Email")}>{member.email}</Descriptions.Item>
           <Descriptions.Item label={bi("เบอร์โทรศัพท์", "Phone")}>
             {member.phone ?? "—"}
