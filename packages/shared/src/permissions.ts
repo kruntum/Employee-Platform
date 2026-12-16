@@ -56,6 +56,8 @@ export const PERMISSIONS = {
   ATTENDANCE_CHECKIN: "attendance.checkin",
   ATTENDANCE_CHECKOUT: "attendance.checkout",
   ATTENDANCE_MANAGE: "attendance.manage",
+  ATTENDANCE_CORRECTION_CREATE: "attendance.correction.create",
+  ATTENDANCE_CORRECTION_APPROVE: "attendance.correction.approve",
 
   // Leave Management
   LEAVE_VIEW_OWN: "leave.view.own",
@@ -250,6 +252,22 @@ export const PERMISSION_REGISTRY: readonly PermissionDefinition[] = [
     name: "Manage Attendance & Sites",
     description:
       "Manage company sites, geofences, and view all employee attendance records & evidence",
+    defaultScope: "all",
+  },
+  {
+    key: PERMISSIONS.ATTENDANCE_CORRECTION_CREATE,
+    module: "attendance",
+    name: "Request Attendance Correction",
+    description:
+      "Submit attendance correction requests for missed check-in/check-out or time edits",
+    defaultScope: "own",
+  },
+  {
+    key: PERMISSIONS.ATTENDANCE_CORRECTION_APPROVE,
+    module: "attendance",
+    name: "Approve Attendance Corrections",
+    description:
+      "Approve or reject employee attendance correction requests and update attendance records",
     defaultScope: "all",
   },
   {

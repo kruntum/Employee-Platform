@@ -84,6 +84,9 @@ export const employeeProfiles = pgTable(
     employmentStatus: employmentStatusEnum("employment_status")
       .default("ACTIVE")
       .notNull(),
+    workScheduleMode: varchar("work_schedule_mode", { length: 20 })
+      .default("STANDARD")
+      .notNull(), // STANDARD | FLEXIBLE
     hireDate: date("hire_date").notNull(),
     resignedAt: date("resigned_at"),
     profileImageUrl: text("profile_image_url"),

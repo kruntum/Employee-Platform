@@ -135,6 +135,7 @@ export interface EmployeeMemberItem {
     name: string;
   };
   employmentStatus: EmploymentStatus;
+  workScheduleMode: "STANDARD" | "FLEXIBLE";
   hireDate: string;
   resignedAt: string | null;
   profileImageUrl: string | null;
@@ -575,6 +576,32 @@ export interface AttendanceEvidenceSummary {
   serverTimestamp: string;
 }
 
+export type AttendanceOtReviewStatus = "AUTO" | "VERIFIED" | "ADJUSTED";
+
+export interface AttendanceSessionItem {
+  id: string;
+  attendanceRecordId: string;
+  sessionNumber: number;
+  clockInAt: string;
+  clockInSite: CompanySiteSummary | null;
+  clockOutAt: string | null;
+  clockOutSite: CompanySiteSummary | null;
+  durationMinutes: number | null;
+  status: "OPEN" | "CLOSED";
+}
+
+export interface AttendanceOtReviewItem {
+  id: string;
+  attendanceRecordId: string;
+  status: AttendanceOtReviewStatus;
+  approvedOt15Minutes: number;
+  approvedHolidayBaseMinutes: number;
+  approvedHolidayOt3Minutes: number;
+  reviewedBy: { id: string; name: string } | null;
+  reviewedAt: string | null;
+  reviewNote: string | null;
+}
+
 export interface AttendanceRecordItem {
   id: string;
   userId: string;
@@ -584,6 +611,7 @@ export interface AttendanceRecordItem {
     username: string | null;
     employeeCode: string | null;
     departmentName: string | null;
+    workScheduleMode: "STANDARD" | "FLEXIBLE";
   };
   workDate: string; // YYYY-MM-DD (Asia/Bangkok)
   status: "CHECKED_IN" | "COMPLETED";
@@ -593,6 +621,8 @@ export interface AttendanceRecordItem {
   checkOutSite: CompanySiteSummary | null;
   checkInEvidence: AttendanceEvidenceSummary | null;
   checkOutEvidence: AttendanceEvidenceSummary | null;
+  sessions?: AttendanceSessionItem[];
+  otReview?: AttendanceOtReviewItem | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -600,12 +630,24 @@ export interface AttendanceRecordItem {
 export interface AttendanceTodayStatus {
   workDate: string;
   serverTime: string;
+  workScheduleMode: "STANDARD" | "FLEXIBLE";
   dayStatus: AttendanceDayStatus;
   primaryAction: AttendancePrimaryAction;
   record: AttendanceRecordItem | null;
+  sessions: AttendanceSessionItem[];
+  openSession: AttendanceSessionItem | null;
+  totalWorkedMinutesToday: number;
   gpsPolicy: {
     warnAccuracyMeters: number;
     maxAccuracyMeters: number;
+  };
+  otPolicy: {
+    flexWeekdayRegularMinutes: number;
+    flexSaturdayRegularMinutes: number;
+    flexHolidayBaseMinutes: number;
+    otRateWeekday: number;
+    otRateHolidayBase: number;
+    otRateHolidayOvertime: number;
   };
 }
 
@@ -635,6 +677,44 @@ export interface AttendanceValidationEventItem {
   reason: string | null;
   ipAddress: string | null;
   createdAt: string;
+}
+
+export type AttendanceCorrectionType =
+  | "MISSING_CHECK_IN"
+  | "MISSING_CHECK_OUT"
+  | "EDIT_TIME";
+
+export type AttendanceCorrectionStatus =
+  | "PENDING"
+  | "APPROVED"
+  | "REJECTED"
+  | "CANCELLED";
+
+export interface AttendanceCorrectionRequestItem {
+  id: string;
+  userId: string;
+  employee: {
+    userId: string;
+    name: string;
+    username: string | null;
+    employeeCode: string | null;
+    departmentName: string | null;
+  };
+  attendanceRecordId: string | null;
+  workDate: string; // YYYY-MM-DD
+  correctionType: AttendanceCorrectionType;
+  requestedCheckInAt: string | null;
+  requestedCheckOutAt: string | null;
+  requestedSite: CompanySiteSummary | null;
+  originalCheckInAt: string | null;
+  originalCheckOutAt: string | null;
+  reason: string;
+  status: AttendanceCorrectionStatus;
+  reviewedBy: { id: string; name: string } | null;
+  reviewedAt: string | null;
+  reviewComment: string | null;
+  createdAt: string;
+  updatedAt: string;
 }
 
 // =============================================================================

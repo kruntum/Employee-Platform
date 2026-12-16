@@ -47,6 +47,8 @@ const DEFAULT_ROLES: Array<{
       PERMISSIONS.ATTENDANCE_CHECKIN,
       PERMISSIONS.ATTENDANCE_CHECKOUT,
       PERMISSIONS.ATTENDANCE_MANAGE,
+      PERMISSIONS.ATTENDANCE_CORRECTION_CREATE,
+      PERMISSIONS.ATTENDANCE_CORRECTION_APPROVE,
       PERMISSIONS.LEAVE_VIEW_OWN,
       PERMISSIONS.LEAVE_VIEW_DEPARTMENT,
       PERMISSIONS.LEAVE_VIEW_ALL,
@@ -77,6 +79,8 @@ const DEFAULT_ROLES: Array<{
       PERMISSIONS.ATTENDANCE_CHECKIN,
       PERMISSIONS.ATTENDANCE_CHECKOUT,
       PERMISSIONS.ATTENDANCE_MANAGE,
+      PERMISSIONS.ATTENDANCE_CORRECTION_CREATE,
+      PERMISSIONS.ATTENDANCE_CORRECTION_APPROVE,
       PERMISSIONS.LEAVE_VIEW_OWN,
       PERMISSIONS.LEAVE_VIEW_DEPARTMENT,
       PERMISSIONS.LEAVE_VIEW_ALL,
@@ -95,6 +99,7 @@ const DEFAULT_ROLES: Array<{
       PERMISSIONS.ATTENDANCE_VIEW,
       PERMISSIONS.ATTENDANCE_CHECKIN,
       PERMISSIONS.ATTENDANCE_CHECKOUT,
+      PERMISSIONS.ATTENDANCE_CORRECTION_CREATE,
       PERMISSIONS.LEAVE_VIEW_OWN,
       PERMISSIONS.LEAVE_CREATE,
       PERMISSIONS.LEAVE_CANCEL_OWN,
@@ -342,6 +347,51 @@ async function seed() {
           })
           .onConflictDoNothing({ target: schema.leaveTypes.code });
       }
+      // 0c. Default Flexible OT thresholds & multipliers (editable in System Settings)
+      const DEFAULT_OT_SETTINGS = [
+        {
+          key: "attendance.flex_weekday_regular_minutes",
+          value: 480,
+          description: "Flexible mode weekday regular threshold in minutes (default 480 = 8h)",
+        },
+        {
+          key: "attendance.flex_saturday_regular_minutes",
+          value: 240,
+          description: "Flexible mode Saturday regular threshold in minutes (default 240 = 4h)",
+        },
+        {
+          key: "attendance.flex_holiday_base_minutes",
+          value: 480,
+          description: "Holiday/Sunday base hours before 3.0x OT in minutes (default 480 = 8h)",
+        },
+        {
+          key: "attendance.ot_rate_weekday",
+          value: 1.5,
+          description: "Normal workday OT multiplier (default 1.5x)",
+        },
+        {
+          key: "attendance.ot_rate_holiday_base",
+          value: 1.0,
+          description: "Holiday/Sunday first 8h multiplier (1.0x monthly / 2.0x daily)",
+        },
+        {
+          key: "attendance.ot_rate_holiday_overtime",
+          value: 3.0,
+          description: "Holiday/Sunday overtime beyond 8h multiplier (default 3.0x)",
+        },
+      ] as const;
+
+      for (const setting of DEFAULT_OT_SETTINGS) {
+        await tx
+          .insert(schema.systemSettings)
+          .values({
+            key: setting.key,
+            value: setting.value,
+            description: setting.description,
+          })
+          .onConflictDoNothing({ target: schema.systemSettings.key });
+      }
+
       // 1. Upsert all developer-defined permissions
       for (const perm of PERMISSION_REGISTRY) {
         await tx

@@ -597,7 +597,7 @@ export function MobileAttendancePage() {
         )}
 
         {phase === "IDLE" && today.primaryAction === "CHECK_IN" && (
-          <div className="flex flex-col items-center gap-4">
+          <div className="flex flex-col items-center gap-3.5">
             <button
               type="button"
               data-testid="mobile-checkin-btn"
@@ -609,20 +609,66 @@ export function MobileAttendancePage() {
             >
               <CameraOutlined className="text-4xl" />
               <span className="text-lg font-bold">
-                {t("att.action.checkIn")}
+                {today.workScheduleMode === "FLEXIBLE"
+                  ? today.sessions.length > 0
+                    ? bi(
+                        `เริ่มรอบที่ ${today.sessions.length + 1}`,
+                        `Start Round ${today.sessions.length + 1}`
+                      )
+                    : bi("เริ่มงาน (รอบ 1)", "Start Shift (R1)")
+                  : t("att.action.checkIn")}
               </span>
             </button>
             <Text
               type="secondary"
-              className="max-w-[260px] text-center text-xs"
+              className="max-w-[270px] text-center text-xs"
             >
-              {t("att.action.checkInSub")}
+              {today.workScheduleMode === "FLEXIBLE"
+                ? bi(
+                    "โหมดเวลายืดหยุ่น: สแกนเริ่ม-หยุดได้หลายรอบ ระบบรวมชั่วโมงจริงอัตโนมัติ",
+                    "Flexible Mode: Start & pause multiple sessions; actual hours are summed automatically"
+                  )
+                : t("att.action.checkInSub")}
             </Text>
+            {today.workScheduleMode === "FLEXIBLE" && today.sessions.length > 0 && (
+              <div
+                className="w-full rounded-xl border p-2.5 text-xs"
+                style={{
+                  backgroundColor: token.colorBgContainer,
+                  borderColor: token.colorBorderSecondary,
+                }}
+              >
+                <div className="mb-1 flex items-center justify-between font-semibold">
+                  <span>{bi("รอบที่ทำไปแล้ววันนี้", "Completed Rounds Today")}</span>
+                  <span style={{ color: token.colorPrimary }}>
+                    {bi("สะสม", "Total")}{" "}
+                    {(today.totalWorkedMinutesToday / 60).toFixed(2)}{" "}
+                    {bi("ชม.", "h")}
+                  </span>
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  {today.sessions.map((s) => (
+                    <span
+                      key={s.id}
+                      className="rounded-md px-2 py-0.5 text-[11px]"
+                      style={{
+                        backgroundColor: token.colorFillAlter,
+                        color: token.colorText,
+                      }}
+                    >
+                      {bi(`รอบ ${s.sessionNumber}`, `R${s.sessionNumber}`)}:{" "}
+                      {dayjs(s.clockInAt).format("HH:mm")}–
+                      {s.clockOutAt ? dayjs(s.clockOutAt).format("HH:mm") : "..."}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
         )}
 
         {phase === "IDLE" && today.primaryAction === "CHECK_OUT" && (
-          <div className="flex flex-col items-center gap-4">
+          <div className="flex flex-col items-center gap-3.5">
             <button
               type="button"
               data-testid="mobile-checkout-btn"
@@ -634,14 +680,24 @@ export function MobileAttendancePage() {
             >
               <LogoutOutlined className="text-4xl" />
               <span className="text-lg font-bold">
-                {t("att.action.checkOut")}
+                {today.workScheduleMode === "FLEXIBLE"
+                  ? bi(
+                      `หยุดพัก / เลิก (รอบ ${today.openSession?.sessionNumber ?? 1})`,
+                      `Pause / End (R${today.openSession?.sessionNumber ?? 1})`
+                    )
+                  : t("att.action.checkOut")}
               </span>
             </button>
             <Text
               type="secondary"
-              className="max-w-[260px] text-center text-xs"
+              className="max-w-[270px] text-center text-xs"
             >
-              {t("att.action.checkOutSub")}
+              {today.workScheduleMode === "FLEXIBLE"
+                ? bi(
+                    `กำลังทำงานรอบที่ ${today.openSession?.sessionNumber ?? 1} (สะสมวันนี้ ${(today.totalWorkedMinutesToday / 60).toFixed(2)} ชม.) — ถ้าพักค่อยกดหยุด แล้วเริ่มรอบใหม่ได้`,
+                    `Active Round ${today.openSession?.sessionNumber ?? 1} (Total ${(today.totalWorkedMinutesToday / 60).toFixed(2)}h) — Tap to pause or end shift`
+                  )
+                : t("att.action.checkOutSub")}
             </Text>
           </div>
         )}

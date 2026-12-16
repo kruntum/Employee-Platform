@@ -6,8 +6,9 @@ import {
   UserOutlined,
 } from "@ant-design/icons";
 import { Avatar, Button, theme } from "antd";
-import type { ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import { useLocation, useNavigate } from "react-router";
+import { InAppBrowserBanner } from "../components/InAppBrowserBanner";
 import { LanguageSwitcher } from "../components/LanguageSwitcher";
 import { PwaInstallBanner } from "../components/PwaInstallBanner";
 import { setPreferDesktopView } from "../features/attendance/device";
@@ -18,12 +19,56 @@ interface MobileShellLayoutProps {
   children: ReactNode;
 }
 
+const MOBILE_LAUNCH_KEY = "ep_mobile_session_launched";
+const RESUME_RESET_MS = 5 * 60 * 1000; // 5 minutes in background -> return to Check-in screen
+
 export function MobileShellLayout({ children }: MobileShellLayoutProps) {
   const { token } = theme.useToken();
   const { t } = useT();
   const location = useLocation();
   const navigate = useNavigate();
   const { data: me } = useCurrentUserQuery();
+  const hiddenAtRef = useRef<number | null>(null);
+
+  // Always land on /m/attendance on a fresh app launch (fixes iOS Home Screen bookmarking /m/leave)
+  useEffect(() => {
+    try {
+      const alreadyLaunched = sessionStorage.getItem(MOBILE_LAUNCH_KEY) === "1";
+      if (!alreadyLaunched) {
+        sessionStorage.setItem(MOBILE_LAUNCH_KEY, "1");
+        if (location.pathname !== "/m/attendance") {
+          navigate("/m/attendance", { replace: true });
+        }
+      }
+    } catch {
+      // Ignore storage errors
+    }
+    // Run once on initial mobile shell mount
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // If the app stays in background >= 5 minutes and is reopened, return to /m/attendance
+  useEffect(() => {
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === "hidden") {
+        hiddenAtRef.current = Date.now();
+      } else if (document.visibilityState === "visible") {
+        const hiddenAt = hiddenAtRef.current;
+        hiddenAtRef.current = null;
+        if (
+          hiddenAt !== null &&
+          Date.now() - hiddenAt >= RESUME_RESET_MS &&
+          location.pathname !== "/m/attendance"
+        ) {
+          navigate("/m/attendance", { replace: true });
+        }
+      }
+    };
+
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+    return () =>
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
+  }, [location.pathname, navigate]);
 
   const user = me?.user;
   const initials = (user?.name ?? "EP")
@@ -105,6 +150,9 @@ export function MobileShellLayout({ children }: MobileShellLayoutProps) {
           />
         </div>
       </header>
+
+      {/* In-App Browser Warning (LINE / WeChat / Facebook) */}
+      <InAppBrowserBanner />
 
       {/* Dismissible PWA Install Banner (hidden once installed) */}
       <PwaInstallBanner />

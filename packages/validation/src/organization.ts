@@ -90,6 +90,8 @@ export const listMembersQuerySchema = paginationQuerySchema.extend({
 });
 export type ListMembersQuery = z.infer<typeof listMembersQuerySchema>;
 
+export const workScheduleModeSchema = z.enum(["STANDARD", "FLEXIBLE"]);
+
 export const createMemberSchema = z.object({
   employeeCode: z
     .string()
@@ -107,6 +109,7 @@ export const createMemberSchema = z.object({
   departmentId: uuidSchema,
   positionId: uuidSchema,
   employmentStatus: employmentStatusSchema.default("ACTIVE"),
+  workScheduleMode: workScheduleModeSchema.default("STANDARD"),
   hireDate: isoDateString,
   profileImageUrl: httpUrlSchema.nullable().optional(),
   roleCodes: z
@@ -134,6 +137,7 @@ export const updateMemberSchema = z.object({
   departmentId: uuidSchema.optional(),
   positionId: uuidSchema.optional(),
   employmentStatus: employmentStatusSchema.optional(),
+  workScheduleMode: workScheduleModeSchema.optional(),
   hireDate: isoDateString.optional(),
   resignedAt: isoDateString.nullable().optional(),
   profileImageUrl: httpUrlSchema.nullable().optional(),

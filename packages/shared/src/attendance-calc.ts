@@ -19,13 +19,41 @@
  */
 
 export type WorkDayType = "WEEKDAY" | "SATURDAY" | "SUNDAY";
+export type WorkScheduleMode = "STANDARD" | "FLEXIBLE";
+
+export interface OtPolicyConfig {
+  flexWeekdayRegularMinutes: number; // default 480 (8h)
+  flexSaturdayRegularMinutes: number; // default 240 (4h)
+  flexHolidayBaseMinutes: number; // default 480 (8h)
+  otRateWeekday: number; // default 1.5
+  otRateHolidayBase: number; // default 1.0 (monthly) or 2.0 (daily)
+  otRateHolidayOvertime: number; // default 3.0
+}
+
+export const DEFAULT_OT_POLICY: OtPolicyConfig = {
+  flexWeekdayRegularMinutes: 480,
+  flexSaturdayRegularMinutes: 240,
+  flexHolidayBaseMinutes: 480,
+  otRateWeekday: 1.5,
+  otRateHolidayBase: 1.0,
+  otRateHolidayOvertime: 3.0,
+};
+
+export interface SessionInterval {
+  clockInAt: string;
+  clockOutAt: string | null;
+  durationMinutes?: number | null;
+}
 
 export interface AttendanceMetrics {
   dayType: WorkDayType;
   lateMinutes: number;
   earlyLeaveMinutes: number;
   regularMinutes: number;
-  otMinutes: number;
+  otMinutes: number; // Total OT across all tiers (ot15 + holidayBaseOt + holidayOt3)
+  ot15Minutes: number; // Normal workday / Saturday OT (1.5x)
+  holidayBaseOtMinutes: number; // Sunday / Company holiday first 8h (1.0x or 2.0x)
+  holidayOt3Minutes: number; // Sunday / Company holiday beyond 8h (3.0x)
   totalWorkedMinutes: number;
 }
 
@@ -89,61 +117,151 @@ export function toBangkokMinutesOfDay(isoTimestamp: string, workDate: string): n
   return totalMin;
 }
 
+function computeSessionMinutes(
+  sessions: readonly SessionInterval[],
+  workDate: string
+): number {
+  let total = 0;
+  for (const s of sessions) {
+    if (typeof s.durationMinutes === "number" && s.durationMinutes >= 0) {
+      total += s.durationMinutes;
+      continue;
+    }
+    if (!s.clockOutAt) continue;
+    const inMs = new Date(s.clockInAt).getTime();
+    const outMs = new Date(s.clockOutAt).getTime();
+    if (!Number.isNaN(inMs) && !Number.isNaN(outMs) && outMs > inMs) {
+      total += Math.floor((outMs - inMs) / 60_000);
+    } else {
+      const inMin = toBangkokMinutesOfDay(s.clockInAt, workDate);
+      const outMin = toBangkokMinutesOfDay(s.clockOutAt, workDate);
+      if (outMin > inMin) total += outMin - inMin;
+    }
+  }
+  return total;
+}
+
 export function calculateAttendanceMetrics(params: {
   workDate: string;
   checkInAt: string | null;
   checkOutAt: string | null;
+  workScheduleMode?: WorkScheduleMode;
+  sessions?: readonly SessionInterval[];
+  isHoliday?: boolean;
+  otPolicy?: Partial<OtPolicyConfig>;
 }): AttendanceMetrics {
   const dayType = getWorkDateDayType(params.workDate);
+  const mode: WorkScheduleMode = params.workScheduleMode ?? "STANDARD";
+  const policy: OtPolicyConfig = { ...DEFAULT_OT_POLICY, ...params.otPolicy };
+  const isHolidayDay = Boolean(params.isHoliday) || dayType === "SUNDAY";
 
-  if (!params.checkInAt) {
+  const zero: AttendanceMetrics = {
+    dayType,
+    lateMinutes: 0,
+    earlyLeaveMinutes: 0,
+    regularMinutes: 0,
+    otMinutes: 0,
+    ot15Minutes: 0,
+    holidayBaseOtMinutes: 0,
+    holidayOt3Minutes: 0,
+    totalWorkedMinutes: 0,
+  };
+
+  // ---- FLEXIBLE / SPLIT-SHIFT MODE ----
+  if (mode === "FLEXIBLE") {
+    let totalWorkedMinutes = 0;
+    if (params.sessions && params.sessions.length > 0) {
+      totalWorkedMinutes = computeSessionMinutes(params.sessions, params.workDate);
+    } else if (params.checkInAt && params.checkOutAt) {
+      const inMs = new Date(params.checkInAt).getTime();
+      const outMs = new Date(params.checkOutAt).getTime();
+      if (!Number.isNaN(inMs) && !Number.isNaN(outMs) && outMs > inMs) {
+        totalWorkedMinutes = Math.floor((outMs - inMs) / 60_000);
+      }
+    }
+
+    if (totalWorkedMinutes <= 0) return zero;
+
+    if (isHolidayDay) {
+      const holidayBaseOtMinutes = Math.min(
+        totalWorkedMinutes,
+        policy.flexHolidayBaseMinutes
+      );
+      const holidayOt3Minutes = Math.max(
+        0,
+        totalWorkedMinutes - policy.flexHolidayBaseMinutes
+      );
+      const otMinutes = holidayBaseOtMinutes + holidayOt3Minutes;
+      return {
+        dayType,
+        lateMinutes: 0,
+        earlyLeaveMinutes: 0,
+        regularMinutes: 0,
+        otMinutes,
+        ot15Minutes: 0,
+        holidayBaseOtMinutes,
+        holidayOt3Minutes,
+        totalWorkedMinutes,
+      };
+    }
+
+    const regularThreshold =
+      dayType === "SATURDAY"
+        ? policy.flexSaturdayRegularMinutes
+        : policy.flexWeekdayRegularMinutes;
+    const regularMinutes = Math.min(totalWorkedMinutes, regularThreshold);
+    const ot15Minutes = Math.max(0, totalWorkedMinutes - regularThreshold);
     return {
       dayType,
       lateMinutes: 0,
       earlyLeaveMinutes: 0,
-      regularMinutes: 0,
-      otMinutes: 0,
-      totalWorkedMinutes: 0,
+      regularMinutes,
+      otMinutes: ot15Minutes,
+      ot15Minutes,
+      holidayBaseOtMinutes: 0,
+      holidayOt3Minutes: 0,
+      totalWorkedMinutes,
     };
   }
 
+  // ---- STANDARD OFFICE MODE (08:30-17:30 / Sat 08:30-12:00) ----
+  if (!params.checkInAt) {
+    return zero;
+  }
+
   const inMin = toBangkokMinutesOfDay(params.checkInAt, params.workDate);
-  const lateMinutes =
-    dayType === "SUNDAY" ? 0 : Math.max(0, inMin - WORK_START_MIN);
+  const lateMinutes = isHolidayDay ? 0 : Math.max(0, inMin - WORK_START_MIN);
 
   if (!params.checkOutAt) {
-    return {
-      dayType,
-      lateMinutes,
-      earlyLeaveMinutes: 0,
-      regularMinutes: 0,
-      otMinutes: 0,
-      totalWorkedMinutes: 0,
-    };
+    return { ...zero, lateMinutes };
   }
 
   const outMin = toBangkokMinutesOfDay(params.checkOutAt, params.workDate);
   if (outMin <= inMin) {
-    return {
-      dayType,
-      lateMinutes,
-      earlyLeaveMinutes: 0,
-      regularMinutes: 0,
-      otMinutes: 0,
-      totalWorkedMinutes: 0,
-    };
+    return { ...zero, lateMinutes };
   }
 
-  if (dayType === "SUNDAY") {
+  if (isHolidayDay) {
     const lunchDeduct = overlapMinutes(inMin, outMin, LUNCH_START_MIN, LUNCH_END_MIN);
-    const otMinutes = Math.max(0, outMin - inMin - lunchDeduct);
+    const totalHolidayMin = Math.max(0, outMin - inMin - lunchDeduct);
+    const holidayBaseOtMinutes = Math.min(
+      totalHolidayMin,
+      policy.flexHolidayBaseMinutes
+    );
+    const holidayOt3Minutes = Math.max(
+      0,
+      totalHolidayMin - policy.flexHolidayBaseMinutes
+    );
     return {
       dayType,
       lateMinutes: 0,
       earlyLeaveMinutes: 0,
       regularMinutes: 0,
-      otMinutes,
-      totalWorkedMinutes: otMinutes,
+      otMinutes: totalHolidayMin,
+      ot15Minutes: 0,
+      holidayBaseOtMinutes,
+      holidayOt3Minutes,
+      totalWorkedMinutes: totalHolidayMin,
     };
   }
 
@@ -153,14 +271,17 @@ export function calculateAttendanceMetrics(params: {
     const regularMinutes = Math.max(0, regEnd - regStart);
     const earlyLeaveMinutes = Math.max(0, SAT_END_MIN - outMin);
     const otStart = Math.max(inMin, SAT_OT_START_MIN);
-    const otMinutes = Math.max(0, outMin - otStart);
+    const ot15Minutes = Math.max(0, outMin - otStart);
     return {
       dayType,
       lateMinutes,
       earlyLeaveMinutes,
       regularMinutes,
-      otMinutes,
-      totalWorkedMinutes: regularMinutes + otMinutes,
+      otMinutes: ot15Minutes,
+      ot15Minutes,
+      holidayBaseOtMinutes: 0,
+      holidayOt3Minutes: 0,
+      totalWorkedMinutes: regularMinutes + ot15Minutes,
     };
   }
 
@@ -175,15 +296,18 @@ export function calculateAttendanceMetrics(params: {
   const regularMinutes = Math.max(0, rawRegular - lunchDeduct);
   const earlyLeaveMinutes = Math.max(0, WEEKDAY_END_MIN - outMin);
   const otStart = Math.max(inMin, WEEKDAY_OT_START_MIN);
-  const otMinutes = Math.max(0, outMin - otStart);
+  const ot15Minutes = Math.max(0, outMin - otStart);
 
   return {
     dayType,
     lateMinutes,
     earlyLeaveMinutes,
     regularMinutes,
-    otMinutes,
-    totalWorkedMinutes: regularMinutes + otMinutes,
+    otMinutes: ot15Minutes,
+    ot15Minutes,
+    holidayBaseOtMinutes: 0,
+    holidayOt3Minutes: 0,
+    totalWorkedMinutes: regularMinutes + ot15Minutes,
   };
 }
 

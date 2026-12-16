@@ -27,7 +27,9 @@ import {
   Avatar,
   Breadcrumb,
   Button,
+  Drawer,
   Dropdown,
+  Grid,
   Layout,
   Menu,
   Space,
@@ -187,10 +189,14 @@ export function AppShellLayout({ children }: AppShellLayoutProps) {
     const parent = getParentGroupKey(location.pathname);
     return parent ? [parent] : [];
   });
+  const screens = Grid.useBreakpoint();
+  const isMobileViewport = screens.lg === false;
+  const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
 
   useEffect(() => {
     const parent = getParentGroupKey(location.pathname);
     setOpenKeys(parent ? [parent] : []);
+    setMobileDrawerOpen(false);
   }, [location.pathname]);
 
   const handleOpenChange = (keys: string[]) => {
@@ -459,51 +465,92 @@ export function AppShellLayout({ children }: AppShellLayoutProps) {
 
   return (
     <Layout className="h-screen overflow-hidden">
-      <Sider
-        collapsible
-        collapsed={sidebarCollapsed}
-        trigger={null}
-        breakpoint="lg"
-        width={siderWidth}
-        theme={themeMode}
-        className="h-screen overflow-y-auto"
-        style={{
-          background: token.colorBgContainer,
-          borderInlineEnd: `1px solid ${token.colorBorderSecondary}`,
-        }}
-      >
-        <div
-          className={`flex ${brandHeightClass} items-center justify-center px-3`}
-          style={{ borderBottom: `1px solid ${token.colorBorderSecondary}` }}
-        >
-          <Typography.Text strong className="truncate text-base">
-            {sidebarCollapsed ? "EP" : "Employee Platform"}
-          </Typography.Text>
-        </div>
-
-        <Menu
-          mode="inline"
+      {!isMobileViewport ? (
+        <Sider
+          collapsible
+          collapsed={sidebarCollapsed}
+          trigger={null}
+          breakpoint="lg"
+          width={siderWidth}
           theme={themeMode}
-          selectedKeys={selectedKey ? [selectedKey] : []}
-          {...(!sidebarCollapsed
-            ? {
-                openKeys,
-                onOpenChange: handleOpenChange,
-              }
-            : {})}
-          items={navItems}
-          style={{ borderInlineEnd: 0, background: "transparent" }}
-          onClick={({ key }) => {
-            if (key.startsWith("/")) {
-              navigate(key);
-            }
+          className="h-screen overflow-y-auto"
+          style={{
+            background: token.colorBgContainer,
+            borderInlineEnd: `1px solid ${token.colorBorderSecondary}`,
           }}
-        />
-      </Sider>
+        >
+          <div
+            className={`flex ${brandHeightClass} items-center justify-center px-3`}
+            style={{ borderBottom: `1px solid ${token.colorBorderSecondary}` }}
+          >
+            <Typography.Text strong className="truncate text-base">
+              {sidebarCollapsed ? "EP" : "Employee Platform"}
+            </Typography.Text>
+          </div>
+
+          <Menu
+            mode="inline"
+            theme={themeMode}
+            selectedKeys={selectedKey ? [selectedKey] : []}
+            {...(!sidebarCollapsed
+              ? {
+                  openKeys,
+                  onOpenChange: handleOpenChange,
+                }
+              : {})}
+            items={navItems}
+            style={{ borderInlineEnd: 0, background: "transparent" }}
+            onClick={({ key }) => {
+              if (key.startsWith("/")) {
+                navigate(key);
+              }
+            }}
+          />
+        </Sider>
+      ) : (
+        <Drawer
+          placement="left"
+          open={mobileDrawerOpen}
+          onClose={() => setMobileDrawerOpen(false)}
+          width={260}
+          closable
+          title={
+            <Typography.Text strong className="text-base">
+              Employee Platform
+            </Typography.Text>
+          }
+          styles={{
+            body: {
+              padding: 0,
+              background: token.colorBgContainer,
+            },
+            header: {
+              background: token.colorBgContainer,
+              borderBottom: `1px solid ${token.colorBorderSecondary}`,
+            },
+          }}
+        >
+          <Menu
+            mode="inline"
+            theme={themeMode}
+            selectedKeys={selectedKey ? [selectedKey] : []}
+            openKeys={openKeys}
+            onOpenChange={handleOpenChange}
+            items={navItems}
+            style={{ borderInlineEnd: 0, background: "transparent" }}
+            onClick={({ key }) => {
+              if (key.startsWith("/")) {
+                navigate(key);
+                setMobileDrawerOpen(false);
+              }
+            }}
+          />
+        </Drawer>
+      )}
 
       <Layout className="flex h-screen min-w-0 flex-col overflow-hidden">
         <Header
-          className="flex shrink-0 items-center justify-between gap-3 px-4"
+          className="flex shrink-0 items-center justify-between gap-2 px-3 sm:gap-3 sm:px-4"
           style={{
             background: token.colorBgContainer,
             borderBottom: `1px solid ${token.colorBorderSecondary}`,
@@ -514,9 +561,21 @@ export function AppShellLayout({ children }: AppShellLayoutProps) {
               type="text"
               className="shrink-0"
               icon={
-                sidebarCollapsed ? <MenuUnfoldOutlined /> : <MenuFoldOutlined />
+                isMobileViewport ? (
+                  <MenuUnfoldOutlined />
+                ) : sidebarCollapsed ? (
+                  <MenuUnfoldOutlined />
+                ) : (
+                  <MenuFoldOutlined />
+                )
               }
-              onClick={toggleSidebar}
+              onClick={() => {
+                if (isMobileViewport) {
+                  setMobileDrawerOpen((prev) => !prev);
+                } else {
+                  toggleSidebar();
+                }
+              }}
               aria-label={t("nav.toggleSidebar")}
             />
             <div className="min-w-0 overflow-hidden whitespace-nowrap">
@@ -535,22 +594,24 @@ export function AppShellLayout({ children }: AppShellLayoutProps) {
             </div>
             <ThemeSwitcher />
             <LanguageSwitcher />
-            <Dropdown
-              menu={{
-                items: densityMenuItems,
-                selectable: true,
-                selectedKeys: [tableDensity],
-              }}
-              trigger={["click"]}
-            >
-              <Tooltip title={t("common.density")}>
-                <Button
-                  type="text"
-                  icon={<ColumnHeightOutlined />}
-                  aria-label={t("common.density")}
-                />
-              </Tooltip>
-            </Dropdown>
+            <div className="hidden sm:inline-flex">
+              <Dropdown
+                menu={{
+                  items: densityMenuItems,
+                  selectable: true,
+                  selectedKeys: [tableDensity],
+                }}
+                trigger={["click"]}
+              >
+                <Tooltip title={t("common.density")}>
+                  <Button
+                    type="text"
+                    icon={<ColumnHeightOutlined />}
+                    aria-label={t("common.density")}
+                  />
+                </Tooltip>
+              </Dropdown>
+            </div>
             <Tooltip title={t("common.language") === "Language" ? "User Manual (HR & Staff)" : "คู่มือการใช้งานระบบ (HR & พนักงาน)"}>
               <Button
                 type="text"

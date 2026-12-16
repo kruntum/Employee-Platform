@@ -145,7 +145,7 @@ export const attendanceEvidence = pgTable(
       .notNull(),
   },
   (table) => [
-    uniqueIndex("attendance_evidence_record_event_uidx").on(
+    index("attendance_evidence_record_event_idx").on(
       table.attendanceRecordId,
       table.eventType
     ),
@@ -227,4 +227,152 @@ export const trustedDeviceSessions = pgTable(
     index("trusted_device_sessions_user_idx").on(table.userId),
     index("trusted_device_sessions_last_seen_idx").on(table.lastSeenAt),
   ]
+);
+
+/**
+ * Employee attendance correction requests (forgot to check-in/check-out or time edit).
+ * Preserves original timestamps snapshot; approving updates attendance_records atomically.
+ */
+export const attendanceCorrectionRequests = pgTable(
+  "attendance_correction_requests",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "restrict" }),
+    attendanceRecordId: uuid("attendance_record_id").references(
+      () => attendanceRecords.id,
+      { onDelete: "set null" }
+    ),
+    workDate: text("work_date").notNull(), // YYYY-MM-DD (Asia/Bangkok)
+    correctionType: text("correction_type").notNull(), // MISSING_CHECK_IN | MISSING_CHECK_OUT | EDIT_TIME
+    requestedCheckInAt: timestamp("requested_check_in_at", {
+      withTimezone: true,
+    }),
+    requestedCheckOutAt: timestamp("requested_check_out_at", {
+      withTimezone: true,
+    }),
+    requestedSiteId: uuid("requested_site_id").references(
+      () => companySites.id,
+      { onDelete: "restrict" }
+    ),
+    originalCheckInAt: timestamp("original_check_in_at", {
+      withTimezone: true,
+    }),
+    originalCheckOutAt: timestamp("original_check_out_at", {
+      withTimezone: true,
+    }),
+    reason: text("reason").notNull(),
+    status: text("status").default("PENDING").notNull(), // PENDING | APPROVED | REJECTED | CANCELLED
+    reviewedBy: text("reviewed_by").references(() => user.id, {
+      onDelete: "set null",
+    }),
+    reviewedAt: timestamp("reviewed_at", { withTimezone: true }),
+    reviewComment: text("review_comment"),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .defaultNow()
+      .$onUpdate(() => new Date())
+      .notNull(),
+  },
+  (table) => [
+    index("attendance_correction_user_date_idx").on(
+      table.userId,
+      table.workDate
+    ),
+    index("attendance_correction_status_created_idx").on(
+      table.status,
+      table.createdAt
+    ),
+  ]
+);
+
+/**
+ * Multi-session work punches within a single workday (supports split shifts & continuous work).
+ * Used primarily by FLEXIBLE mode employees, and also populated for STANDARD mode for unified reporting.
+ */
+export const attendanceSessions = pgTable(
+  "attendance_sessions",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    attendanceRecordId: uuid("attendance_record_id")
+      .notNull()
+      .references(() => attendanceRecords.id, { onDelete: "cascade" }),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "restrict" }),
+    workDate: text("work_date").notNull(), // YYYY-MM-DD (Asia/Bangkok)
+    sessionNumber: integer("session_number").notNull(),
+    clockInAt: timestamp("clock_in_at", { withTimezone: true }).notNull(),
+    clockInSiteId: uuid("clock_in_site_id").references(() => companySites.id, {
+      onDelete: "restrict",
+    }),
+    clockInEvidenceId: uuid("clock_in_evidence_id").references(
+      () => attendanceEvidence.id,
+      { onDelete: "set null" }
+    ),
+    clockOutAt: timestamp("clock_out_at", { withTimezone: true }),
+    clockOutSiteId: uuid("clock_out_site_id").references(
+      () => companySites.id,
+      { onDelete: "restrict" }
+    ),
+    clockOutEvidenceId: uuid("clock_out_evidence_id").references(
+      () => attendanceEvidence.id,
+      { onDelete: "set null" }
+    ),
+    durationMinutes: integer("duration_minutes"),
+    status: text("status").default("OPEN").notNull(), // OPEN | CLOSED
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .defaultNow()
+      .$onUpdate(() => new Date())
+      .notNull(),
+  },
+  (table) => [
+    uniqueIndex("attendance_sessions_record_num_uidx").on(
+      table.attendanceRecordId,
+      table.sessionNumber
+    ),
+    index("attendance_sessions_user_date_idx").on(table.userId, table.workDate),
+    index("attendance_sessions_status_idx").on(table.status),
+  ]
+);
+
+/**
+ * HR verification & optional adjustment of daily multi-tier OT minutes before Payroll export.
+ */
+export const attendanceOtReviews = pgTable(
+  "attendance_ot_reviews",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    attendanceRecordId: uuid("attendance_record_id")
+      .notNull()
+      .unique()
+      .references(() => attendanceRecords.id, { onDelete: "cascade" }),
+    status: text("status").default("AUTO").notNull(), // AUTO | VERIFIED | ADJUSTED
+    approvedOt15Minutes: integer("approved_ot15_minutes").default(0).notNull(),
+    approvedHolidayBaseMinutes: integer("approved_holiday_base_minutes")
+      .default(0)
+      .notNull(),
+    approvedHolidayOt3Minutes: integer("approved_holiday_ot3_minutes")
+      .default(0)
+      .notNull(),
+    reviewedBy: text("reviewed_by").references(() => user.id, {
+      onDelete: "set null",
+    }),
+    reviewedAt: timestamp("reviewed_at", { withTimezone: true }),
+    reviewNote: text("review_note"),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .defaultNow()
+      .$onUpdate(() => new Date())
+      .notNull(),
+  },
+  (table) => [index("attendance_ot_reviews_status_idx").on(table.status)]
 );

@@ -36,6 +36,20 @@
       "when": 1797433864790,
       "tag": "0004_equal_diamondback",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1797436489378,
+      "tag": "0005_next_nomad",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797437955560,
+      "tag": "0006_third_sphinx",
+      "breakpoints": true
     }
   ]
 }

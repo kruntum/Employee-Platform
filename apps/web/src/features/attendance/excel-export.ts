@@ -46,7 +46,18 @@ export function exportAttendanceToExcel(params: {
       workDate: rec.workDate,
       checkInAt: rec.checkInAt,
       checkOutAt: rec.checkOutAt,
+      workScheduleMode: rec.employee.workScheduleMode,
+      sessions: rec.sessions,
     });
+
+    const effOt15 = rec.otReview ? rec.otReview.approvedOt15Minutes : m.ot15Minutes;
+    const effHolBase = rec.otReview
+      ? rec.otReview.approvedHolidayBaseMinutes
+      : m.holidayBaseOtMinutes;
+    const effHol3 = rec.otReview
+      ? rec.otReview.approvedHolidayOt3Minutes
+      : m.holidayOt3Minutes;
+    const effTotalOt = effOt15 + effHolBase + effHol3;
 
     const gpsFlags: string[] = [];
     if (rec.checkInEvidence?.isSuspicious) {
@@ -64,9 +75,11 @@ export function exportAttendanceToExcel(params: {
       วันที่: rec.workDate,
       วัน: formatDowTh(rec.workDate),
       ประเภทวัน: DAY_TYPE_TH[m.dayType] ?? m.dayType,
+      โหมดเวลา: rec.employee.workScheduleMode === "FLEXIBLE" ? "ยืดหยุ่น/หลายรอบ" : "ปกติ",
       รหัสพนักงาน: rec.employee.employeeCode ?? "-",
       "ชื่อ-นามสกุล": rec.employee.name,
       แผนก: rec.employee.departmentName ?? "-",
+      จำนวนรอบ: rec.sessions && rec.sessions.length > 0 ? rec.sessions.length : 1,
       เวลาเข้างาน: rec.checkInAt ? dayjs(rec.checkInAt).format("HH:mm:ss") : "-",
       สาขาเข้างาน: rec.checkInSite?.nameTh ?? "-",
       เวลาออกงาน: rec.checkOutAt
@@ -76,8 +89,16 @@ export function exportAttendanceToExcel(params: {
       "มาสาย (นาที)": m.lateMinutes,
       "กลับก่อน (นาที)": m.earlyLeaveMinutes,
       "ชั่วโมงปกติ (ชม.)": minutesToHoursDecimal(m.regularMinutes),
-      "โอที (นาที)": m.otMinutes,
-      "โอที (ชม.)": minutesToHoursDecimal(m.otMinutes),
+      "OT 1.5x (ชม.)": minutesToHoursDecimal(effOt15),
+      "OT วันหยุดฐาน (ชม.)": minutesToHoursDecimal(effHolBase),
+      "OT วันหยุด 3.0x (ชม.)": minutesToHoursDecimal(effHol3),
+      "โอทีรวม (ชม.)": minutesToHoursDecimal(effTotalOt),
+      สถานะตรวจ_OT:
+        rec.otReview?.status === "VERIFIED"
+          ? "ยืนยันแล้ว"
+          : rec.otReview?.status === "ADJUSTED"
+            ? "HR ปรับแก้แล้ว"
+            : "คำนวณอัตโนมัติ",
       สถานะ: rec.status === "COMPLETED" ? "ครบถ้วน" : "ยังไม่ออกงาน",
       หมายเหตุ_GPS: gpsFlags.length > 0 ? gpsFlags.join(", ") : "ปกติ",
     };

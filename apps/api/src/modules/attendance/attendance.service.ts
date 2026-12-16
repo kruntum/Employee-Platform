@@ -2,16 +2,21 @@ import type {
   AttendanceDayStatus,
   AttendanceEventType,
   AttendanceEvidenceSummary,
+  AttendanceOtReviewItem,
+  AttendanceOtReviewStatus,
   AttendancePrimaryAction,
   AttendanceRecordItem,
+  AttendanceSessionItem,
   AttendanceSubmitResult,
   AttendanceTodayStatus,
   AttendanceValidationEventItem,
   CompanySiteSummary,
   CompanySiteWithGeofences,
+  OtPolicyConfig,
   PaginationMeta,
+  WorkScheduleMode,
 } from "@employee-platform/shared";
-import { ERROR_CODES } from "@employee-platform/shared";
+import { DEFAULT_OT_POLICY, ERROR_CODES } from "@employee-platform/shared";
 import type {
   AttendanceHistoryQuery,
   AttendanceSubmitFieldsInput,
@@ -86,6 +91,66 @@ async function getAttendancePolicy(): Promise<GpsPolicyConfig> {
   };
 }
 
+export async function getOtPolicyConfig(): Promise<OtPolicyConfig> {
+  const rows = await db
+    .select()
+    .from(schema.systemSettings)
+    .where(
+      inArray(schema.systemSettings.key, [
+        "attendance.flex_weekday_regular_minutes",
+        "attendance.flex_saturday_regular_minutes",
+        "attendance.flex_holiday_base_minutes",
+        "attendance.ot_rate_weekday",
+        "attendance.ot_rate_holiday_base",
+        "attendance.ot_rate_holiday_overtime",
+      ])
+    );
+
+  const map = new Map(rows.map((r) => [r.key, r.value]));
+  const num = (key: string, fallback: number) => {
+    const val = map.get(key);
+    return typeof val === "number" && Number.isFinite(val) && val > 0
+      ? val
+      : fallback;
+  };
+
+  return {
+    flexWeekdayRegularMinutes: num(
+      "attendance.flex_weekday_regular_minutes",
+      DEFAULT_OT_POLICY.flexWeekdayRegularMinutes
+    ),
+    flexSaturdayRegularMinutes: num(
+      "attendance.flex_saturday_regular_minutes",
+      DEFAULT_OT_POLICY.flexSaturdayRegularMinutes
+    ),
+    flexHolidayBaseMinutes: num(
+      "attendance.flex_holiday_base_minutes",
+      DEFAULT_OT_POLICY.flexHolidayBaseMinutes
+    ),
+    otRateWeekday: num(
+      "attendance.ot_rate_weekday",
+      DEFAULT_OT_POLICY.otRateWeekday
+    ),
+    otRateHolidayBase: num(
+      "attendance.ot_rate_holiday_base",
+      DEFAULT_OT_POLICY.otRateHolidayBase
+    ),
+    otRateHolidayOvertime: num(
+      "attendance.ot_rate_holiday_overtime",
+      DEFAULT_OT_POLICY.otRateHolidayOvertime
+    ),
+  };
+}
+
+async function getUserWorkScheduleMode(userId: string): Promise<WorkScheduleMode> {
+  const [prof] = await db
+    .select({ workScheduleMode: schema.employeeProfiles.workScheduleMode })
+    .from(schema.employeeProfiles)
+    .where(eq(schema.employeeProfiles.userId, userId))
+    .limit(1);
+  return prof?.workScheduleMode === "FLEXIBLE" ? "FLEXIBLE" : "STANDARD";
+}
+
 async function logValidationEvent(params: {
   userId: string;
   eventType: AttendanceEventType;
@@ -141,49 +206,114 @@ async function hydrateAttendanceRecords(
   const recordIds = records.map((r) => r.id);
   const userIds = Array.from(new Set(records.map((r) => r.userId)));
 
-  const [users, profiles, sites, evidences] = await Promise.all([
-    db
-      .select({
-        id: schema.user.id,
-        name: schema.user.name,
-        username: schema.user.username,
-      })
-      .from(schema.user)
-      .where(inArray(schema.user.id, userIds)),
-    db
-      .select({
-        userId: schema.employeeProfiles.userId,
-        employeeCode: schema.employeeProfiles.employeeCode,
-        departmentName: schema.departments.name,
-      })
-      .from(schema.employeeProfiles)
-      .leftJoin(
-        schema.departments,
-        eq(schema.employeeProfiles.departmentId, schema.departments.id)
-      )
-      .where(inArray(schema.employeeProfiles.userId, userIds)),
-    db.select().from(schema.companySites),
-    db
-      .select({
-        evidence: schema.attendanceEvidence,
-        storage: schema.storageObjects,
-        geofenceName: schema.siteGeofences.name,
-      })
-      .from(schema.attendanceEvidence)
-      .innerJoin(
-        schema.storageObjects,
-        eq(schema.attendanceEvidence.storageObjectId, schema.storageObjects.id)
-      )
-      .innerJoin(
-        schema.siteGeofences,
-        eq(schema.attendanceEvidence.matchedGeofenceId, schema.siteGeofences.id)
-      )
-      .where(inArray(schema.attendanceEvidence.attendanceRecordId, recordIds)),
-  ]);
+  const [users, profiles, sites, evidences, sessionRows, otReviewRows] =
+    await Promise.all([
+      db
+        .select({
+          id: schema.user.id,
+          name: schema.user.name,
+          username: schema.user.username,
+        })
+        .from(schema.user)
+        .where(inArray(schema.user.id, userIds)),
+      db
+        .select({
+          userId: schema.employeeProfiles.userId,
+          employeeCode: schema.employeeProfiles.employeeCode,
+          departmentName: schema.departments.name,
+          workScheduleMode: schema.employeeProfiles.workScheduleMode,
+        })
+        .from(schema.employeeProfiles)
+        .leftJoin(
+          schema.departments,
+          eq(schema.employeeProfiles.departmentId, schema.departments.id)
+        )
+        .where(inArray(schema.employeeProfiles.userId, userIds)),
+      db.select().from(schema.companySites),
+      db
+        .select({
+          evidence: schema.attendanceEvidence,
+          storage: schema.storageObjects,
+          geofenceName: schema.siteGeofences.name,
+        })
+        .from(schema.attendanceEvidence)
+        .innerJoin(
+          schema.storageObjects,
+          eq(schema.attendanceEvidence.storageObjectId, schema.storageObjects.id)
+        )
+        .innerJoin(
+          schema.siteGeofences,
+          eq(schema.attendanceEvidence.matchedGeofenceId, schema.siteGeofences.id)
+        )
+        .where(inArray(schema.attendanceEvidence.attendanceRecordId, recordIds)),
+      db
+        .select()
+        .from(schema.attendanceSessions)
+        .where(inArray(schema.attendanceSessions.attendanceRecordId, recordIds))
+        .orderBy(asc(schema.attendanceSessions.sessionNumber)),
+      db
+        .select()
+        .from(schema.attendanceOtReviews)
+        .where(
+          inArray(schema.attendanceOtReviews.attendanceRecordId, recordIds)
+        ),
+    ]);
+
+  const reviewerIds = Array.from(
+    new Set(
+      otReviewRows
+        .map((r) => r.reviewedBy)
+        .filter((id): id is string => Boolean(id))
+    )
+  );
+  const reviewerUsers =
+    reviewerIds.length > 0
+      ? await db
+          .select({ id: schema.user.id, name: schema.user.name })
+          .from(schema.user)
+          .where(inArray(schema.user.id, reviewerIds))
+      : [];
+  const reviewerMap = new Map(reviewerUsers.map((u) => [u.id, u.name]));
 
   const userMap = new Map(users.map((u) => [u.id, u]));
   const profileMap = new Map(profiles.map((p) => [p.userId, p]));
   const siteMap = new Map(sites.map((s) => [s.id, toSiteSummary(s)]));
+
+  const sessionsByRecord = new Map<string, AttendanceSessionItem[]>();
+  for (const s of sessionRows) {
+    const list = sessionsByRecord.get(s.attendanceRecordId) ?? [];
+    list.push({
+      id: s.id,
+      attendanceRecordId: s.attendanceRecordId,
+      sessionNumber: s.sessionNumber,
+      clockInAt: s.clockInAt.toISOString(),
+      clockInSite: s.clockInSiteId ? (siteMap.get(s.clockInSiteId) ?? null) : null,
+      clockOutAt: s.clockOutAt ? s.clockOutAt.toISOString() : null,
+      clockOutSite: s.clockOutSiteId
+        ? (siteMap.get(s.clockOutSiteId) ?? null)
+        : null,
+      durationMinutes: s.durationMinutes,
+      status: s.status as "OPEN" | "CLOSED",
+    });
+    sessionsByRecord.set(s.attendanceRecordId, list);
+  }
+
+  const otReviewByRecord = new Map<string, AttendanceOtReviewItem>();
+  for (const r of otReviewRows) {
+    otReviewByRecord.set(r.attendanceRecordId, {
+      id: r.id,
+      attendanceRecordId: r.attendanceRecordId,
+      status: r.status as AttendanceOtReviewStatus,
+      approvedOt15Minutes: r.approvedOt15Minutes,
+      approvedHolidayBaseMinutes: r.approvedHolidayBaseMinutes,
+      approvedHolidayOt3Minutes: r.approvedHolidayOt3Minutes,
+      reviewedBy: r.reviewedBy
+        ? { id: r.reviewedBy, name: reviewerMap.get(r.reviewedBy) ?? "HR" }
+        : null,
+      reviewedAt: r.reviewedAt ? r.reviewedAt.toISOString() : null,
+      reviewNote: r.reviewNote,
+    });
+  }
 
   const evidenceMap = new Map<
     string,
@@ -241,6 +371,8 @@ async function hydrateAttendanceRecords(
         username: u?.username ?? null,
         employeeCode: p?.employeeCode ?? null,
         departmentName: p?.departmentName ?? null,
+        workScheduleMode:
+          p?.workScheduleMode === "FLEXIBLE" ? "FLEXIBLE" : "STANDARD",
       },
       workDate: rec.workDate,
       status: rec.status as "CHECKED_IN" | "COMPLETED",
@@ -254,6 +386,8 @@ async function hydrateAttendanceRecords(
         : null,
       checkInEvidence: ev.checkIn,
       checkOutEvidence: ev.checkOut,
+      sessions: sessionsByRecord.get(rec.id) ?? [],
+      otReview: otReviewByRecord.get(rec.id) ?? null,
       createdAt: rec.createdAt.toISOString(),
       updatedAt: rec.updatedAt.toISOString(),
     };
@@ -265,7 +399,11 @@ export async function getTodayAttendance(
 ): Promise<AttendanceTodayStatus> {
   const now = new Date();
   const workDate = getBangkokWorkDate(now);
-  const policy = await getAttendancePolicy();
+  const [policy, otPolicy, workScheduleMode] = await Promise.all([
+    getAttendancePolicy(),
+    getOtPolicyConfig(),
+    getUserWorkScheduleMode(userId),
+  ]);
 
   const [record] = await db
     .select()
@@ -279,28 +417,57 @@ export async function getTodayAttendance(
     .limit(1);
 
   const hydrated = record ? (await hydrateAttendanceRecords([record]))[0]! : null;
+  const sessions = hydrated?.sessions ?? [];
+  const openSession = sessions.find((s) => s.status === "OPEN") ?? null;
+
+  let totalWorkedMinutesToday = 0;
+  for (const s of sessions) {
+    if (typeof s.durationMinutes === "number" && s.durationMinutes > 0) {
+      totalWorkedMinutesToday += s.durationMinutes;
+    } else if (s.status === "OPEN") {
+      const elapsed = Math.floor(
+        (now.getTime() - new Date(s.clockInAt).getTime()) / 60_000
+      );
+      if (elapsed > 0) totalWorkedMinutesToday += elapsed;
+    }
+  }
 
   let dayStatus: AttendanceDayStatus = "NOT_CHECKED_IN";
   let primaryAction: AttendancePrimaryAction = "CHECK_IN";
 
-  if (hydrated?.checkInAt && hydrated?.checkOutAt) {
-    dayStatus = "COMPLETED";
-    primaryAction = "COMPLETED";
-  } else if (hydrated?.checkInAt) {
-    dayStatus = "CHECKED_IN";
-    primaryAction = "CHECK_OUT";
+  if (workScheduleMode === "FLEXIBLE") {
+    if (openSession) {
+      dayStatus = "CHECKED_IN";
+      primaryAction = "CHECK_OUT";
+    } else {
+      dayStatus = sessions.length > 0 ? "COMPLETED" : "NOT_CHECKED_IN";
+      primaryAction = "CHECK_IN";
+    }
+  } else {
+    if (hydrated?.checkInAt && hydrated?.checkOutAt) {
+      dayStatus = "COMPLETED";
+      primaryAction = "COMPLETED";
+    } else if (hydrated?.checkInAt) {
+      dayStatus = "CHECKED_IN";
+      primaryAction = "CHECK_OUT";
+    }
   }
 
   return {
     workDate,
     serverTime: now.toISOString(),
+    workScheduleMode,
     dayStatus,
     primaryAction,
     record: hydrated,
+    sessions,
+    openSession,
+    totalWorkedMinutesToday,
     gpsPolicy: {
       warnAccuracyMeters: policy.warnAccuracyMeters,
       maxAccuracyMeters: policy.maxAccuracyMeters,
     },
+    otPolicy,
   };
 }
 
@@ -385,6 +552,7 @@ export async function submitAttendanceEvent(params: {
   // 3. Validate current daily attendance state
   const serverNow = new Date();
   const workDate = getBangkokWorkDate(serverNow);
+  const workScheduleMode = await getUserWorkScheduleMode(userId);
 
   const [existingDay] = await db
     .select()
@@ -397,43 +565,17 @@ export async function submitAttendanceEvent(params: {
     )
     .limit(1);
 
-  if (eventType === "CHECK_IN" && existingDay?.checkInAt) {
-    await logValidationEvent({
-      userId,
-      eventType,
-      result: "REJECTED_DUPLICATE",
-      latitude: fields.latitude,
-      longitude: fields.longitude,
-      accuracyMeters: fields.accuracyMeters,
-      reason: "Already checked in for current workDate",
-      reqMeta,
-    });
-    throw new AppError({
-      statusCode: 409,
-      code: ERROR_CODES.DUPLICATE_ATTENDANCE,
-      message: "คุณได้ลงเวลาเข้างานของวันนี้เรียบร้อยแล้ว",
-    });
-  }
+  const existingSessions = existingDay
+    ? await db
+        .select()
+        .from(schema.attendanceSessions)
+        .where(eq(schema.attendanceSessions.attendanceRecordId, existingDay.id))
+        .orderBy(asc(schema.attendanceSessions.sessionNumber))
+    : [];
+  const openSession = existingSessions.find((s) => s.status === "OPEN") ?? null;
 
-  if (eventType === "CHECK_OUT") {
-    if (!existingDay?.checkInAt) {
-      await logValidationEvent({
-        userId,
-        eventType,
-        result: "REJECTED_INVALID_STATE",
-        latitude: fields.latitude,
-        longitude: fields.longitude,
-        accuracyMeters: fields.accuracyMeters,
-        reason: "Cannot check out before checking in",
-        reqMeta,
-      });
-      throw new AppError({
-        statusCode: 409,
-        code: ERROR_CODES.CONFLICT,
-        message: "ยังไม่มีข้อมูลการลงเวลาเข้างานของวันนี้ กรุณาลงเวลาเข้างานก่อน",
-      });
-    }
-    if (existingDay.checkOutAt) {
+  if (workScheduleMode === "FLEXIBLE") {
+    if (eventType === "CHECK_IN" && openSession) {
       await logValidationEvent({
         userId,
         eventType,
@@ -441,14 +583,86 @@ export async function submitAttendanceEvent(params: {
         latitude: fields.latitude,
         longitude: fields.longitude,
         accuracyMeters: fields.accuracyMeters,
-        reason: "Already checked out for current workDate",
+        reason: "Open session already exists for current workDate",
         reqMeta,
       });
       throw new AppError({
         statusCode: 409,
         code: ERROR_CODES.DUPLICATE_ATTENDANCE,
-        message: "คุณได้ลงเวลาออกงานของวันนี้เรียบร้อยแล้ว",
+        message: "คุณมีรอบการทำงานที่กำลังเปิดอยู่ กรุณากดหยุดพัก/เลิกงานก่อนเริ่มรอบใหม่",
       });
+    }
+    if (eventType === "CHECK_OUT" && !openSession) {
+      await logValidationEvent({
+        userId,
+        eventType,
+        result: "REJECTED_INVALID_STATE",
+        latitude: fields.latitude,
+        longitude: fields.longitude,
+        accuracyMeters: fields.accuracyMeters,
+        reason: "No open session to check out",
+        reqMeta,
+      });
+      throw new AppError({
+        statusCode: 409,
+        code: ERROR_CODES.CONFLICT,
+        message: "ยังไม่มีรอบการทำงานที่เปิดอยู่ กรุณากดเริ่มงานก่อน",
+      });
+    }
+  } else {
+    if (eventType === "CHECK_IN" && existingDay?.checkInAt) {
+      await logValidationEvent({
+        userId,
+        eventType,
+        result: "REJECTED_DUPLICATE",
+        latitude: fields.latitude,
+        longitude: fields.longitude,
+        accuracyMeters: fields.accuracyMeters,
+        reason: "Already checked in for current workDate",
+        reqMeta,
+      });
+      throw new AppError({
+        statusCode: 409,
+        code: ERROR_CODES.DUPLICATE_ATTENDANCE,
+        message: "คุณได้ลงเวลาเข้างานของวันนี้เรียบร้อยแล้ว",
+      });
+    }
+
+    if (eventType === "CHECK_OUT") {
+      if (!existingDay?.checkInAt) {
+        await logValidationEvent({
+          userId,
+          eventType,
+          result: "REJECTED_INVALID_STATE",
+          latitude: fields.latitude,
+          longitude: fields.longitude,
+          accuracyMeters: fields.accuracyMeters,
+          reason: "Cannot check out before checking in",
+          reqMeta,
+        });
+        throw new AppError({
+          statusCode: 409,
+          code: ERROR_CODES.CONFLICT,
+          message: "ยังไม่มีข้อมูลการลงเวลาเข้างานของวันนี้ กรุณาลงเวลาเข้างานก่อน",
+        });
+      }
+      if (existingDay.checkOutAt) {
+        await logValidationEvent({
+          userId,
+          eventType,
+          result: "REJECTED_DUPLICATE",
+          latitude: fields.latitude,
+          longitude: fields.longitude,
+          accuracyMeters: fields.accuracyMeters,
+          reason: "Already checked out for current workDate",
+          reqMeta,
+        });
+        throw new AppError({
+          statusCode: 409,
+          code: ERROR_CODES.DUPLICATE_ATTENDANCE,
+          message: "คุณได้ลงเวลาออกงานของวันนี้เรียบร้อยแล้ว",
+        });
+      }
     }
   }
 
@@ -563,21 +777,34 @@ export async function submitAttendanceEvent(params: {
 
       let attendanceRecordId: string;
       if (eventType === "CHECK_IN") {
-        const [insertedRecord] = await tx
-          .insert(schema.attendanceRecords)
-          .values({
-            userId,
-            workDate,
-            checkInAt: serverNow,
-            checkInSiteId: geofenceMatch.matched!.siteId,
-            status: "CHECKED_IN",
-          })
-          .returning();
+        if (!existingDay) {
+          const [insertedRecord] = await tx
+            .insert(schema.attendanceRecords)
+            .values({
+              userId,
+              workDate,
+              checkInAt: serverNow,
+              checkInSiteId: geofenceMatch.matched!.siteId,
+              status: "CHECKED_IN",
+            })
+            .returning();
 
-        if (!insertedRecord) {
-          throw new Error("Failed to create attendance record");
+          if (!insertedRecord) {
+            throw new Error("Failed to create attendance record");
+          }
+          attendanceRecordId = insertedRecord.id;
+        } else {
+          // FLEXIBLE mode starting Round 2, 3, ...
+          const [updatedRecord] = await tx
+            .update(schema.attendanceRecords)
+            .set({
+              status: "CHECKED_IN",
+              updatedAt: serverNow,
+            })
+            .where(eq(schema.attendanceRecords.id, existingDay.id))
+            .returning();
+          attendanceRecordId = updatedRecord!.id;
         }
-        attendanceRecordId = insertedRecord.id;
       } else {
         const [updatedRecord] = await tx
           .update(schema.attendanceRecords)
@@ -610,23 +837,60 @@ export async function submitAttendanceEvent(params: {
         ? "ACCEPTED_WITH_WARNING"
         : "ACCEPTED";
 
-      await tx.insert(schema.attendanceEvidence).values({
-        attendanceRecordId,
-        userId,
-        eventType,
-        storageObjectId: storageRow.id,
-        latitude: fields.latitude,
-        longitude: fields.longitude,
-        accuracyMeters: fields.accuracyMeters,
-        detectedSiteId: geofenceMatch.matched!.siteId,
-        matchedGeofenceId: geofenceMatch.matched!.id,
-        distanceMeters: geofenceMatch.distanceMeters!,
-        validationResult,
-        isSuspicious,
-        suspiciousReason,
-        idempotencyKey: fields.idempotencyKey,
-        serverTimestamp: serverNow,
-      });
+      const [evidenceRow] = await tx
+        .insert(schema.attendanceEvidence)
+        .values({
+          attendanceRecordId,
+          userId,
+          eventType,
+          storageObjectId: storageRow.id,
+          latitude: fields.latitude,
+          longitude: fields.longitude,
+          accuracyMeters: fields.accuracyMeters,
+          detectedSiteId: geofenceMatch.matched!.siteId,
+          matchedGeofenceId: geofenceMatch.matched!.id,
+          distanceMeters: geofenceMatch.distanceMeters!,
+          validationResult,
+          isSuspicious,
+          suspiciousReason,
+          idempotencyKey: fields.idempotencyKey,
+          serverTimestamp: serverNow,
+        })
+        .returning();
+
+      // Record / close multi-session row for unified reporting & flexible split-shift math
+      if (eventType === "CHECK_IN") {
+        const nextSessionNumber =
+          existingSessions.length > 0
+            ? existingSessions[existingSessions.length - 1]!.sessionNumber + 1
+            : 1;
+        await tx.insert(schema.attendanceSessions).values({
+          attendanceRecordId,
+          userId,
+          workDate,
+          sessionNumber: nextSessionNumber,
+          clockInAt: serverNow,
+          clockInSiteId: geofenceMatch.matched!.siteId,
+          clockInEvidenceId: evidenceRow?.id ?? null,
+          status: "OPEN",
+        });
+      } else if (openSession) {
+        const durMin = Math.max(
+          0,
+          Math.floor((serverNow.getTime() - openSession.clockInAt.getTime()) / 60_000)
+        );
+        await tx
+          .update(schema.attendanceSessions)
+          .set({
+            clockOutAt: serverNow,
+            clockOutSiteId: geofenceMatch.matched!.siteId,
+            clockOutEvidenceId: evidenceRow?.id ?? null,
+            durationMinutes: durMin,
+            status: "CLOSED",
+            updatedAt: serverNow,
+          })
+          .where(eq(schema.attendanceSessions.id, openSession.id));
+      }
 
       await tx.insert(schema.attendanceValidationEvents).values({
         userId,

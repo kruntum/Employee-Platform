@@ -98,4 +98,108 @@ describe("Company Attendance Schedule & OT Calculator", () => {
       "2027-01"
     );
   });
+
+  it("FLEXIBLE weekday split-shift (1h work -> 3h rest -> 8h continuous) sums 9h = 8h regular + 1h OT 1.5x", () => {
+    // 2026-12-16 is Wednesday
+    const res = calculateAttendanceMetrics({
+      workDate: "2026-12-16",
+      checkInAt: "2026-12-16T09:00:00+07:00",
+      checkOutAt: "2026-12-16T21:00:00+07:00",
+      workScheduleMode: "FLEXIBLE",
+      sessions: [
+        {
+          clockInAt: "2026-12-16T09:00:00+07:00",
+          clockOutAt: "2026-12-16T10:00:00+07:00",
+        },
+        {
+          clockInAt: "2026-12-16T13:00:00+07:00",
+          clockOutAt: "2026-12-16T21:00:00+07:00",
+        },
+      ],
+    });
+    expect(res.lateMinutes).toBe(0);
+    expect(res.totalWorkedMinutes).toBe(540); // 9h
+    expect(res.regularMinutes).toBe(480); // 8h
+    expect(res.ot15Minutes).toBe(60); // 1h OT 1.5x
+    expect(res.holidayBaseOtMinutes).toBe(0);
+    expect(res.holidayOt3Minutes).toBe(0);
+    expect(res.otMinutes).toBe(60);
+  });
+
+  it("FLEXIBLE continuous work across lunch without break credits full duration", () => {
+    const res = calculateAttendanceMetrics({
+      workDate: "2026-12-16",
+      checkInAt: "2026-12-16T10:00:00+07:00",
+      checkOutAt: "2026-12-16T19:30:00+07:00",
+      workScheduleMode: "FLEXIBLE",
+      sessions: [
+        {
+          clockInAt: "2026-12-16T10:00:00+07:00",
+          clockOutAt: "2026-12-16T19:30:00+07:00",
+        },
+      ],
+    });
+    // 9.5h continuous = 570 min -> 480 regular + 90 OT 1.5x (no lunch auto-deduction)
+    expect(res.totalWorkedMinutes).toBe(570);
+    expect(res.regularMinutes).toBe(480);
+    expect(res.ot15Minutes).toBe(90);
+  });
+
+  it("FLEXIBLE Sunday / Holiday arriving late (11:00-21:00 = 10h) -> 8h Holiday Base + 2h Holiday 3.0x", () => {
+    // 2026-12-20 is Sunday
+    const res = calculateAttendanceMetrics({
+      workDate: "2026-12-20",
+      checkInAt: "2026-12-20T11:00:00+07:00",
+      checkOutAt: "2026-12-20T21:00:00+07:00",
+      workScheduleMode: "FLEXIBLE",
+      sessions: [
+        {
+          clockInAt: "2026-12-20T11:00:00+07:00",
+          clockOutAt: "2026-12-20T21:00:00+07:00",
+        },
+      ],
+    });
+    expect(res.lateMinutes).toBe(0);
+    expect(res.regularMinutes).toBe(0);
+    expect(res.holidayBaseOtMinutes).toBe(480); // 8h base
+    expect(res.holidayOt3Minutes).toBe(120); // 2h 3.0x
+    expect(res.otMinutes).toBe(600);
+  });
+
+  it("FLEXIBLE Holiday under 8h (5h worked) gives 5h Holiday Base and 0 Holiday 3.0x", () => {
+    const res = calculateAttendanceMetrics({
+      workDate: "2026-12-16",
+      checkInAt: "2026-12-16T10:00:00+07:00",
+      checkOutAt: "2026-12-16T15:00:00+07:00",
+      workScheduleMode: "FLEXIBLE",
+      isHoliday: true,
+      sessions: [
+        {
+          clockInAt: "2026-12-16T10:00:00+07:00",
+          clockOutAt: "2026-12-16T15:00:00+07:00",
+        },
+      ],
+    });
+    expect(res.holidayBaseOtMinutes).toBe(300);
+    expect(res.holidayOt3Minutes).toBe(0);
+    expect(res.otMinutes).toBe(300);
+  });
+
+  it("FLEXIBLE Saturday uses 4h (240m) regular threshold before 1.5x OT", () => {
+    // 2026-12-19 is Saturday
+    const res = calculateAttendanceMetrics({
+      workDate: "2026-12-19",
+      checkInAt: "2026-12-19T09:00:00+07:00",
+      checkOutAt: "2026-12-19T15:00:00+07:00",
+      workScheduleMode: "FLEXIBLE",
+      sessions: [
+        {
+          clockInAt: "2026-12-19T09:00:00+07:00",
+          clockOutAt: "2026-12-19T15:00:00+07:00",
+        },
+      ],
+    });
+    expect(res.regularMinutes).toBe(240); // 4h
+    expect(res.ot15Minutes).toBe(120); // 2h OT 1.5x
+  });
 });

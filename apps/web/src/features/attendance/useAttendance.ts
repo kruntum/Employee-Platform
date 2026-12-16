@@ -1,3 +1,7 @@
+import type {
+  AttendanceCorrectionStatus,
+  AttendanceCorrectionType,
+} from "@employee-platform/shared";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiClient as api } from "../../services/api";
 
@@ -11,6 +15,12 @@ export const attendanceKeys = {
   validationEvents: (params?: { page?: number; pageSize?: number }) =>
     [...attendanceKeys.all, "validation-events", params] as const,
   sites: () => [...attendanceKeys.all, "sites"] as const,
+  siteOptions: () => [...attendanceKeys.all, "site-options"] as const,
+  myCorrections: (params?: Record<string, unknown>) =>
+    [...attendanceKeys.all, "corrections-me", params] as const,
+  allCorrections: (params?: Record<string, unknown>) =>
+    [...attendanceKeys.all, "corrections-all", params] as const,
+  otPolicy: () => [...attendanceKeys.all, "ot-policy"] as const,
 };
 
 export function useTodayAttendanceQuery(enabled = true) {
@@ -186,6 +196,144 @@ export function useUpdateGeofenceMutation() {
     }) => (await api.attendance.updateGeofence(params.id, params.body)).data,
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: attendanceKeys.sites() });
+    },
+  });
+}
+
+export function useSiteOptionsQuery(enabled = true) {
+  return useQuery({
+    queryKey: attendanceKeys.siteOptions(),
+    queryFn: async () => (await api.attendance.listSiteOptions()).data,
+    enabled,
+    staleTime: 60_000,
+  });
+}
+
+export function useMyCorrectionsQuery(params?: {
+  page?: number;
+  pageSize?: number;
+  status?: AttendanceCorrectionStatus;
+}) {
+  return useQuery({
+    queryKey: attendanceKeys.myCorrections(params),
+    queryFn: () => api.attendance.listMyCorrections(params),
+  });
+}
+
+export function useAllCorrectionsQuery(
+  params?: {
+    page?: number;
+    pageSize?: number;
+    status?: AttendanceCorrectionStatus;
+    userId?: string;
+    from?: string;
+    to?: string;
+  },
+  enabled = true
+) {
+  return useQuery({
+    queryKey: attendanceKeys.allCorrections(params),
+    queryFn: () => api.attendance.listAllCorrections(params),
+    enabled,
+  });
+}
+
+export function useCreateCorrectionMutation() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (body: {
+      workDate: string;
+      correctionType: AttendanceCorrectionType;
+      requestedCheckInTime?: string | null;
+      requestedCheckOutTime?: string | null;
+      requestedSiteId?: string | null;
+      reason: string;
+    }) => (await api.attendance.createCorrection(body)).data,
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: attendanceKeys.all });
+    },
+  });
+}
+
+export function useCancelCorrectionMutation() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (id: string) =>
+      (await api.attendance.cancelCorrection(id)).data,
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: attendanceKeys.all });
+    },
+  });
+}
+
+export function useApproveCorrectionMutation() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (params: { id: string; comment?: string }) =>
+      (await api.attendance.approveCorrection(params.id, { comment: params.comment }))
+        .data,
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: attendanceKeys.all });
+    },
+  });
+}
+
+export function useRejectCorrectionMutation() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (params: { id: string; comment: string }) =>
+      (await api.attendance.rejectCorrection(params.id, { comment: params.comment }))
+        .data,
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: attendanceKeys.all });
+    },
+  });
+}
+
+export function useOtPolicyQuery(enabled = true) {
+  return useQuery({
+    queryKey: attendanceKeys.otPolicy(),
+    queryFn: async () => (await api.attendance.getOtPolicy()).data,
+    enabled,
+    staleTime: 60_000,
+  });
+}
+
+export function useVerifyOtReviewMutation() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (params: { attendanceRecordId: string; note?: string }) =>
+      (
+        await api.attendance.verifyOtReview(params.attendanceRecordId, {
+          note: params.note,
+        })
+      ).data,
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: attendanceKeys.all });
+    },
+  });
+}
+
+export function useAdjustOtReviewMutation() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (params: {
+      attendanceRecordId: string;
+      approvedOt15Minutes: number;
+      approvedHolidayBaseMinutes: number;
+      approvedHolidayOt3Minutes: number;
+      note: string;
+    }) =>
+      (
+        await api.attendance.adjustOtReview(params.attendanceRecordId, {
+          approvedOt15Minutes: params.approvedOt15Minutes,
+          approvedHolidayBaseMinutes: params.approvedHolidayBaseMinutes,
+          approvedHolidayOt3Minutes: params.approvedHolidayOt3Minutes,
+          note: params.note,
+        })
+      ).data,
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: attendanceKeys.all });
     },
   });
 }

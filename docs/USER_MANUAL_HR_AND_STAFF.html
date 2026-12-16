@@ -581,6 +581,27 @@
           <li>กรณีพนักงานทำโทรศัพท์หายหรือลาออก: แจ้ง Admin เพื่อกด <strong>เพิกถอนเซสชัน (Revoke Sessions)</strong> หรือปิดการใช้งานบัญชี ระบบจะตัดการเข้าสู่ระบบบนเครื่องนั้นทันที</li>
         </ul>
       </div>
+
+      <!-- 2.7 Attendance Corrections & In-App Browser Guidance -->
+      <div class="avoid-break rounded-2xl border border-[var(--border)] bg-[var(--card)] p-5 space-y-2 text-xs">
+        <h3 class="text-sm font-bold">2.7 การยื่นคำขอแก้ไขเวลา (ลืมสแกนเข้า-ออก) &amp; การเปิดลิงก์จาก LINE / WeChat / Facebook</h3>
+        <ul class="list-disc pl-5 space-y-1 text-[var(--muted-foreground)]">
+          <li><strong class="text-[var(--foreground)]">พนักงานยื่นคำขอแก้ไขเวลา:</strong> ไปที่แท็บ <strong>ประวัติ (/m/history)</strong> กดปุ่ม <strong>"+ ขอแก้เวลา / ลืมสแกน"</strong> (หรือกดที่รายการวันนั้นแล้วเลือก "ขอแก้ไขเวลาวันนี้") เลือกประเภท <code>ลืมสแกนเข้างาน</code> / <code>ลืมสแกนออกงาน</code> / <code>ขอแก้ไขเวลา</code> ระบุเวลาและเหตุผลแล้วส่งให้ HR พิจารณา</li>
+          <li><strong class="text-[var(--foreground)]">HR อนุมัติคำขอแก้ไขเวลา:</strong> ไปที่ <strong>เวลาทำงานและการลา → ประวัติลงเวลาพนักงาน → แท็บ "คำขอแก้ไขเวลา"</strong> ตรวจสอบเวลาเดิมเทียบกับเวลาที่ขอแก้ไขและเหตุผล เมื่อกด <strong>อนุมัติ</strong> ระบบจะอัปเดต <code>attendance_records</code> ให้อัตโนมัติ (รายงานรอบ 26–25 และ Payroll Master ตรงทันที) พร้อมบันทึกประวัติ Audit Log ครบถ้วน</li>
+          <li><strong class="text-[var(--foreground)]">หากเปิดลิงก์จาก LINE / WeChat / Facebook:</strong> ระบบจะแสดงแถบแจ้งเตือนสีส้มพร้อมปุ่ม <strong>"คัดลอกลิงก์"</strong> แนะนำให้สลับไปเปิดด้วย <strong>Chrome (Android)</strong> หรือ <strong>Safari (iPhone)</strong> เพื่อให้กล้อง, GPS และติดตั้ง PWA ทำงานได้สมบูรณ์</li>
+        </ul>
+      </div>
+
+      <!-- 2.8 Flexible / Multi-Session & Multi-Tier OT Review -->
+      <div class="avoid-break rounded-2xl border border-[var(--border)] bg-[var(--card)] p-5 space-y-2 text-xs">
+        <h3 class="text-sm font-bold">2.8 โหมดเวลายืดหยุ่น / หลายรอบ (Flexible) และแท็บตรวจสอบ OT หลายอัตรา (1.5x / 1.0x–2.0x / 3.0x)</h3>
+        <ul class="list-disc pl-5 space-y-1 text-[var(--muted-foreground)]">
+          <li><strong class="text-[var(--foreground)]">ตั้งค่าโหมดพนักงาน:</strong> HR/Admin กำหนดในหน้า <strong>พนักงาน → แก้ไข</strong> ได้ 2 โหมดคือ <code>STANDARD (ออฟฟิศ 08:30–17:30)</code> และ <code>FLEXIBLE (หน้างาน/Shipping หลายรอบ)</code></li>
+          <li><strong class="text-[var(--foreground)]">การทำงานหลายรอบในวันเดียว:</strong> พนักงานโหมด <code>FLEXIBLE</code> กดปุ่ม <strong>"เริ่มงาน (รอบ 1)" → "หยุดพัก / เลิกงาน" → "เริ่มรอบที่ 2"</strong> ได้ไม่จำกัดรอบ ระบบรวมชั่วโมงจริงทุกช่วงโดยไม่หักพักกลางวันอัตโนมัติ (หากทำต่อเนื่องไม่พักก็ได้ชั่วโมงเต็ม)</li>
+          <li><strong class="text-[var(--foreground)]">เกณฑ์ครบ 8 ชม. &amp; OT หลายอัตรา:</strong> จ.–ศ. ครบ 8 ชม.แรก = ปกติ, เกิน 8 ชม. = <strong>OT 1.5x</strong> • เสาร์ ครบ 4 ชม.แรก = ปกติ, เกิน 4 ชม. = <strong>OT 1.5x</strong> • อาทิตย์/วันหยุดบริษัท (แม้เข้าสาย) 8 ชม.แรก = <strong>OT วันหยุด (1.0x/2.0x)</strong>, เกิน 8 ชม. = <strong>OT วันหยุด 3.0x</strong></li>
+          <li><strong class="text-[var(--foreground)]">HR ตรวจสอบและปรับแก้ยอด OT:</strong> ไปที่ <strong>ประวัติลงเวลาพนักงาน → แท็บ "ตรวจสอบ OT (1.5x / 3.0x)"</strong> เพื่อดูรายละเอียดทุกรอบ กด <strong>ยืนยัน</strong> หรือ <strong>ปรับแก้ยอด</strong> (บันทึก Audit Log) ก่อน Export Excel</li>
+        </ul>
+      </div>
     </section>
 
     <footer class="text-center text-xs text-[var(--muted-foreground)] pt-4 border-t border-[var(--border)]">

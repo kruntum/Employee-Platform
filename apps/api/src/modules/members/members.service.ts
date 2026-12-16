@@ -175,6 +175,8 @@ export async function listMembers(
       department: row.department,
       position: row.position,
       employmentStatus: row.profile.employmentStatus,
+      workScheduleMode:
+        row.profile.workScheduleMode === "FLEXIBLE" ? "FLEXIBLE" : "STANDARD",
       hireDate: row.profile.hireDate,
       resignedAt: row.profile.resignedAt,
       profileImageUrl: row.profile.profileImageUrl,
@@ -250,6 +252,8 @@ export async function getMemberById(id: string): Promise<EmployeeMemberItem> {
     department: row.department,
     position: row.position,
     employmentStatus: row.profile.employmentStatus,
+    workScheduleMode:
+      row.profile.workScheduleMode === "FLEXIBLE" ? "FLEXIBLE" : "STANDARD",
     hireDate: row.profile.hireDate,
     resignedAt: row.profile.resignedAt,
     profileImageUrl: row.profile.profileImageUrl,
@@ -410,6 +414,7 @@ export async function createMember(
         departmentId: input.departmentId,
         positionId: input.positionId,
         employmentStatus: input.employmentStatus,
+        workScheduleMode: input.workScheduleMode ?? "STANDARD",
         hireDate: input.hireDate,
         profileImageUrl: input.profileImageUrl ?? null,
       })
@@ -599,6 +604,9 @@ export async function updateMember(
           : {}),
         ...(input.employmentStatus !== undefined
           ? { employmentStatus: input.employmentStatus }
+          : {}),
+        ...(input.workScheduleMode !== undefined
+          ? { workScheduleMode: input.workScheduleMode }
           : {}),
         ...(input.hireDate !== undefined ? { hireDate: input.hireDate } : {}),
         ...(input.resignedAt !== undefined

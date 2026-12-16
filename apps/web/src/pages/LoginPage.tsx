@@ -1,6 +1,7 @@
 import { LockOutlined, UserOutlined } from "@ant-design/icons";
 import { Alert, Button, Card, Checkbox, Form, Input, Layout, Space, Typography } from "antd";
 import { useLocation, useNavigate } from "react-router";
+import { InAppBrowserBanner } from "../components/InAppBrowserBanner";
 import { LanguageSwitcher } from "../components/LanguageSwitcher";
 import { ThemeSwitcher } from "../components/ThemeSwitcher";
 import { getDefaultHomePath } from "../features/attendance/device";
@@ -50,6 +51,8 @@ export function LoginPage() {
             {t("login.subtitle")}
           </Typography.Text>
         </div>
+
+        <InAppBrowserBanner compact />
 
         {loginMutation.isError && (
           <Alert

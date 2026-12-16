@@ -1,5 +1,8 @@
 import { ArrowLeftOutlined } from "@ant-design/icons";
-import type { EmploymentStatus } from "@employee-platform/shared";
+import type {
+  EmploymentStatus,
+  WorkScheduleMode,
+} from "@employee-platform/shared";
 import { EMPLOYMENT_STATUSES, SYSTEM_ROLE_CODES } from "@employee-platform/shared";
 import {
   App as AntdApp,
@@ -41,6 +44,7 @@ interface EmployeeFormValues {
   departmentId: string;
   positionId: string;
   employmentStatus: EmploymentStatus;
+  workScheduleMode: WorkScheduleMode;
   hireDate: Dayjs;
   resignedAt?: Dayjs | null;
   profileImageUrl?: string;
@@ -85,6 +89,7 @@ export function EmployeeFormPage() {
         departmentId: m.department.id,
         positionId: m.position.id,
         employmentStatus: m.employmentStatus,
+        workScheduleMode: m.workScheduleMode ?? "STANDARD",
         hireDate: dayjs(m.hireDate),
         resignedAt: m.resignedAt ? dayjs(m.resignedAt) : null,
         profileImageUrl: m.profileImageUrl ?? "",
@@ -95,6 +100,7 @@ export function EmployeeFormPage() {
     } else if (!isEdit) {
       form.setFieldsValue({
         employmentStatus: "ACTIVE",
+        workScheduleMode: "STANDARD",
         hireDate: dayjs(),
         roleCodes: ["STAFF"],
         isActive: true,
@@ -118,6 +124,7 @@ export function EmployeeFormPage() {
             departmentId: values.departmentId,
             positionId: values.positionId,
             employmentStatus: values.employmentStatus,
+            workScheduleMode: values.workScheduleMode,
             hireDate: values.hireDate.format("YYYY-MM-DD"),
             resignedAt: values.resignedAt
               ? values.resignedAt.format("YYYY-MM-DD")
@@ -142,6 +149,7 @@ export function EmployeeFormPage() {
           departmentId: values.departmentId,
           positionId: values.positionId,
           employmentStatus: values.employmentStatus,
+          workScheduleMode: values.workScheduleMode,
           hireDate: values.hireDate.format("YYYY-MM-DD"),
           profileImageUrl: values.profileImageUrl || null,
           roleCodes: values.roleCodes,
@@ -285,6 +293,32 @@ export function EmployeeFormPage() {
                     label: s,
                     value: s,
                   }))}
+                />
+              </Form.Item>
+            </Col>
+            <Col xs={24} sm={8}>
+              <Form.Item
+                label={bi("รูปแบบเวลาทำงาน / คิด OT", "Work Schedule & OT Mode")}
+                name="workScheduleMode"
+                rules={[{ required: true }]}
+              >
+                <Select
+                  options={[
+                    {
+                      value: "STANDARD",
+                      label: bi(
+                        "ปกติ — ออฟฟิศ (08:30–17:30, OT 18:00)",
+                        "Standard — Office (08:30–17:30)"
+                      ),
+                    },
+                    {
+                      value: "FLEXIBLE",
+                      label: bi(
+                        "ยืดหยุ่น / หลายรอบ — หน้างาน/Shipping (ครบ 8 ชม. + Multi-Session)",
+                        "Flexible / Split-Shift (8h threshold + Multi-Session)"
+                      ),
+                    },
+                  ]}
                 />
               </Form.Item>
             </Col>

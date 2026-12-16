@@ -1,18 +1,37 @@
 import type { AttendanceEventType } from "@employee-platform/shared";
 import { ERROR_CODES } from "@employee-platform/shared";
 import {
+  adjustOtReviewSchema,
+  approveAttendanceCorrectionSchema,
   attendanceHistoryQuerySchema,
   attendanceSubmitFieldsSchema,
+  createAttendanceCorrectionSchema,
   createCompanySiteSchema,
   createSiteGeofenceSchema,
+  listAttendanceCorrectionsQuerySchema,
   paginationQuerySchema,
+  rejectAttendanceCorrectionSchema,
   updateCompanySiteSchema,
   updateSiteGeofenceSchema,
+  verifyOtReviewSchema,
 } from "@employee-platform/validation";
 import type { Context } from "hono";
 import type { AuthVariables } from "../../middleware/auth";
 import { AppError } from "../../shared/app-error";
 import { extractRequestMeta } from "../../shared/request-meta";
+import {
+  approveAttendanceCorrectionRequest,
+  cancelAttendanceCorrectionRequest,
+  createAttendanceCorrectionRequest,
+  listActiveSiteOptions,
+  listAttendanceCorrectionRequests,
+  rejectAttendanceCorrectionRequest,
+} from "./attendance-correction.service";
+import {
+  adjustAttendanceOt,
+  getOtPolicy,
+  verifyAttendanceOt,
+} from "./attendance-ot-review.service";
 import {
   createCompanySite,
   createSiteGeofence,
@@ -161,5 +180,136 @@ export async function updateGeofenceHandler(c: AuthContext) {
     authUser.id,
     extractRequestMeta(c)
   );
+  return c.json({ success: true, data }, 200);
+}
+
+export async function listActiveSiteOptionsHandler(c: AuthContext) {
+  const data = await listActiveSiteOptions();
+  return c.json({ success: true, data }, 200);
+}
+
+export async function listMyCorrectionsHandler(c: AuthContext) {
+  const authUser = c.get("authUser");
+  const query = listAttendanceCorrectionsQuerySchema.parse(c.req.query());
+  const result = await listAttendanceCorrectionRequests({
+    query,
+    restrictToUserId: authUser.id,
+  });
+  return c.json(
+    {
+      success: true,
+      data: result.data,
+      meta: result.pagination,
+    },
+    200
+  );
+}
+
+export async function createCorrectionHandler(c: AuthContext) {
+  const authUser = c.get("authUser");
+  const body = createAttendanceCorrectionSchema.parse(await c.req.json());
+  const data = await createAttendanceCorrectionRequest({
+    userId: authUser.id,
+    userName: authUser.name,
+    input: body,
+    reqMeta: extractRequestMeta(c),
+  });
+  return c.json({ success: true, data }, 201);
+}
+
+export async function cancelCorrectionHandler(c: AuthContext) {
+  const authUser = c.get("authUser");
+  const id = c.req.param("id") ?? "";
+  const data = await cancelAttendanceCorrectionRequest({
+    id,
+    userId: authUser.id,
+    reqMeta: extractRequestMeta(c),
+  });
+  return c.json({ success: true, data }, 200);
+}
+
+export async function listAllCorrectionsHandler(c: AuthContext) {
+  const query = listAttendanceCorrectionsQuerySchema.parse(c.req.query());
+  const result = await listAttendanceCorrectionRequests({ query });
+  return c.json(
+    {
+      success: true,
+      data: result.data,
+      meta: result.pagination,
+    },
+    200
+  );
+}
+
+export async function approveCorrectionHandler(c: AuthContext) {
+  const authUser = c.get("authUser");
+  const id = c.req.param("id") ?? "";
+  let rawBody: unknown = {};
+  try {
+    rawBody = await c.req.json();
+  } catch {
+    rawBody = {};
+  }
+  const body = approveAttendanceCorrectionSchema.parse(rawBody);
+  const data = await approveAttendanceCorrectionRequest({
+    id,
+    actorUserId: authUser.id,
+    actorName: authUser.name,
+    actorRoles: authUser.roles.map((r) => r.code),
+    comment: body.comment,
+    reqMeta: extractRequestMeta(c),
+  });
+  return c.json({ success: true, data }, 200);
+}
+
+export async function rejectCorrectionHandler(c: AuthContext) {
+  const authUser = c.get("authUser");
+  const id = c.req.param("id") ?? "";
+  const body = rejectAttendanceCorrectionSchema.parse(await c.req.json());
+  const data = await rejectAttendanceCorrectionRequest({
+    id,
+    actorUserId: authUser.id,
+    actorName: authUser.name,
+    actorRoles: authUser.roles.map((r) => r.code),
+    comment: body.comment,
+    reqMeta: extractRequestMeta(c),
+  });
+  return c.json({ success: true, data }, 200);
+}
+
+export async function getOtPolicyHandler(c: AuthContext) {
+  const data = await getOtPolicy();
+  return c.json({ success: true, data }, 200);
+}
+
+export async function verifyOtReviewHandler(c: AuthContext) {
+  const authUser = c.get("authUser");
+  const attendanceRecordId = c.req.param("attendanceRecordId") ?? "";
+  let rawBody: unknown = {};
+  try {
+    rawBody = await c.req.json();
+  } catch {
+    rawBody = {};
+  }
+  const body = verifyOtReviewSchema.parse(rawBody);
+  const data = await verifyAttendanceOt({
+    attendanceRecordId,
+    actorUserId: authUser.id,
+    note: body.note,
+    reqMeta: extractRequestMeta(c),
+  });
+  return c.json({ success: true, data }, 200);
+}
+
+export async function adjustOtReviewHandler(c: AuthContext) {
+  const authUser = c.get("authUser");
+  const attendanceRecordId = c.req.param("attendanceRecordId") ?? "";
+  const body = adjustOtReviewSchema.parse(await c.req.json());
+  const data = await adjustAttendanceOt({
+    attendanceRecordId,
+    actorUserId: authUser.id,
+    input: body,
+    reqMeta: extractRequestMeta(c),
+  });
   return c.json({ success: true, data }, 200);
 }

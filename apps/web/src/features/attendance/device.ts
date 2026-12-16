@@ -45,3 +45,9 @@ export function getDefaultHomePath(): string {
     ? "/m/attendance"
     : "/";
 }
+
+export {
+  detectInAppBrowser,
+  type InAppBrowserInfo,
+  type InAppBrowserName,
+} from "@employee-platform/shared";

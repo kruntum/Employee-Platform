@@ -1,5 +1,7 @@
 import {
+  ClockCircleOutlined,
   DownloadOutlined,
+  EditOutlined,
   EnvironmentOutlined,
   EyeOutlined,
   MobileOutlined,
@@ -15,12 +17,14 @@ import {
   getPayrollCycleRange,
   getWorkDateDayType,
   minutesToHoursDecimal,
+  PERMISSIONS,
   type ApprovedLeaveDayOverlay,
   type AttendanceRecordItem,
 } from "@employee-platform/shared";
 import { useQuery } from "@tanstack/react-query";
 import {
   App,
+  Badge,
   Button,
   Card,
   DatePicker,
@@ -38,18 +42,22 @@ import {
 import type { ColumnsType } from "antd/es/table";
 import dayjs from "dayjs";
 import { useMemo, useState } from "react";
-import { useNavigate } from "react-router";
+import { useNavigate, useSearchParams } from "react-router";
 import { CodeTag } from "../components/CodeTag";
 import { DataTableCard } from "../components/DataTableCard";
 import { PageHeader } from "../components/PageHeader";
+import { AttendanceCorrectionsTab } from "../features/attendance/AttendanceCorrectionsTab";
+import { AttendanceOtReviewTab } from "../features/attendance/AttendanceOtReviewTab";
 import {
   exportAttendanceToExcel,
   exportIndividualAttendanceToExcel,
 } from "../features/attendance/excel-export";
 import {
   useAdminAttendanceRecordsQuery,
+  useAllCorrectionsQuery,
   useCompanySitesQuery,
 } from "../features/attendance/useAttendance";
+import { useHasPermission } from "../features/auth/useAuth";
 import { useApprovedLeaveOverlayQuery } from "../features/leave/useLeave";
 import { useT } from "../i18n";
 import { apiClient as api } from "../services/api";
@@ -83,8 +91,29 @@ export function AttendanceAdminPage() {
   const { message } = App.useApp();
   const { t, bi, lang } = useT();
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const canApproveCorrections = useHasPermission(
+    PERMISSIONS.ATTENDANCE_CORRECTION_APPROVE
+  );
 
-  const [activeTab, setActiveTab] = useState<"all" | "individual">("all");
+  const initialTab = searchParams.get("tab");
+  const [activeTab, setActiveTab] = useState<
+    "all" | "individual" | "corrections" | "ot-review"
+  >(
+    initialTab === "corrections" && canApproveCorrections
+      ? "corrections"
+      : initialTab === "ot-review"
+        ? "ot-review"
+        : initialTab === "individual"
+          ? "individual"
+          : "all"
+  );
+
+  const { data: pendingCorrectionsData } = useAllCorrectionsQuery(
+    { status: "PENDING", page: 1, pageSize: 1 },
+    canApproveCorrections
+  );
+  const pendingCorrectionsCount = pendingCorrectionsData?.meta.total ?? 0;
 
   // Tab 1: All records filters
   const [page, setPage] = useState(1);
@@ -664,7 +693,7 @@ export function AttendanceAdminPage() {
               >
                 {bi("Export Excel (HR 2 ชีต)", "Export Excel (HR)")}
               </Button>
-            ) : (
+            ) : activeTab === "individual" ? (
               <>
                 <Button
                   type="primary"
@@ -681,7 +710,7 @@ export function AttendanceAdminPage() {
                   {bi("พิมพ์ / PDF", "Print / PDF")}
                 </Button>
               </>
-            )}
+            ) : null}
             <Button
               icon={<MobileOutlined />}
               onClick={() => navigate("/m/attendance")}
@@ -697,7 +726,15 @@ export function AttendanceAdminPage() {
 
       <Tabs
         activeKey={activeTab}
-        onChange={(k) => setActiveTab(k as "all" | "individual")}
+        onChange={(k) => {
+          const next = k as "all" | "individual" | "corrections" | "ot-review";
+          setActiveTab(next);
+          if (next === "all") {
+            setSearchParams({});
+          } else {
+            setSearchParams({ tab: next });
+          }
+        }}
         className="!mb-0"
         items={[
           {
@@ -713,10 +750,39 @@ export function AttendanceAdminPage() {
               </span>
             ),
           },
+          {
+            key: "ot-review",
+            label: (
+              <span>
+                <ClockCircleOutlined className="mr-1.5" />
+                {bi("ตรวจสอบ OT (1.5x / 3.0x)", "OT Review")}
+              </span>
+            ),
+          },
+          ...(canApproveCorrections
+            ? [
+                {
+                  key: "corrections",
+                  label: (
+                    <span className="inline-flex items-center gap-1.5">
+                      <EditOutlined />
+                      {bi("คำขอแก้ไขเวลา", "Correction Requests")}
+                      {pendingCorrectionsCount > 0 && (
+                        <Badge count={pendingCorrectionsCount} size="small" />
+                      )}
+                    </span>
+                  ),
+                },
+              ]
+            : []),
         ]}
       />
 
-      {activeTab === "all" ? (
+      {activeTab === "ot-review" ? (
+        <AttendanceOtReviewTab />
+      ) : activeTab === "corrections" && canApproveCorrections ? (
+        <AttendanceCorrectionsTab />
+      ) : activeTab === "all" ? (
         <DataTableCard<AttendanceRecordItem>
           rowKey="id"
           loading={isLoading}

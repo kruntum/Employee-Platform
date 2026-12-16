@@ -3,6 +3,10 @@ import type {
   ApiErrorResponse,
   ApiSuccessResponse,
   ApprovedLeaveDayOverlay,
+  AttendanceCorrectionRequestItem,
+  AttendanceCorrectionStatus,
+  AttendanceCorrectionType,
+  AttendanceOtReviewItem,
   AttendanceRecordItem,
   AttendanceSubmitResult,
   AttendanceTodayStatus,
@@ -10,7 +14,10 @@ import type {
   AuditLogItem,
   AuthMeData,
   CompanyHolidayItem,
+  CompanySiteSummary,
   CompanySiteWithGeofences,
+  OtPolicyConfig,
+  WorkScheduleMode,
   LeaveAttachmentItem,
   LeaveBalanceAdjustmentItem,
   LeaveBalanceItem,
@@ -322,6 +329,7 @@ export function createApiClient(options: ApiClientOptions = {}) {
         departmentId: string;
         positionId: string;
         employmentStatus?: EmploymentStatus;
+        workScheduleMode?: WorkScheduleMode;
         hireDate: string;
         profileImageUrl?: string | null;
         roleCodes?: string[];
@@ -344,6 +352,7 @@ export function createApiClient(options: ApiClientOptions = {}) {
           departmentId?: string;
           positionId?: string;
           employmentStatus?: EmploymentStatus;
+          workScheduleMode?: WorkScheduleMode;
           hireDate?: string;
           resignedAt?: string | null;
           profileImageUrl?: string | null;
@@ -908,6 +917,103 @@ export function createApiClient(options: ApiClientOptions = {}) {
         ),
       getEvidenceContentUrl: (storageObjectId: string) =>
         `${baseUrl}/api/storage/objects/${encodeURIComponent(storageObjectId)}/content`,
+      listSiteOptions: () =>
+        request<CompanySiteSummary[]>("/api/attendance/sites/options"),
+      listMyCorrections: (params?: {
+        page?: number;
+        pageSize?: number;
+        status?: AttendanceCorrectionStatus;
+      }) => {
+        const qs = new URLSearchParams();
+        if (params?.page) qs.set("page", String(params.page));
+        if (params?.pageSize) qs.set("pageSize", String(params.pageSize));
+        if (params?.status) qs.set("status", params.status);
+        const query = qs.toString();
+        return requestPaginated<AttendanceCorrectionRequestItem>(
+          `/api/attendance/corrections/me${query ? `?${query}` : ""}`
+        );
+      },
+      listAllCorrections: (params?: {
+        page?: number;
+        pageSize?: number;
+        status?: AttendanceCorrectionStatus;
+        userId?: string;
+        from?: string;
+        to?: string;
+      }) => {
+        const qs = new URLSearchParams();
+        if (params?.page) qs.set("page", String(params.page));
+        if (params?.pageSize) qs.set("pageSize", String(params.pageSize));
+        if (params?.status) qs.set("status", params.status);
+        if (params?.userId) qs.set("userId", params.userId);
+        if (params?.from) qs.set("from", params.from);
+        if (params?.to) qs.set("to", params.to);
+        const query = qs.toString();
+        return requestPaginated<AttendanceCorrectionRequestItem>(
+          `/api/attendance/corrections${query ? `?${query}` : ""}`
+        );
+      },
+      createCorrection: (body: {
+        workDate: string;
+        correctionType: AttendanceCorrectionType;
+        requestedCheckInTime?: string | null;
+        requestedCheckOutTime?: string | null;
+        requestedSiteId?: string | null;
+        reason: string;
+      }) =>
+        request<AttendanceCorrectionRequestItem>(
+          "/api/attendance/corrections",
+          {
+            method: "POST",
+            body: JSON.stringify(body),
+          }
+        ),
+      cancelCorrection: (id: string) =>
+        request<AttendanceCorrectionRequestItem>(
+          `/api/attendance/corrections/${encodeURIComponent(id)}/cancel`,
+          { method: "POST" }
+        ),
+      approveCorrection: (id: string, body?: { comment?: string }) =>
+        request<AttendanceCorrectionRequestItem>(
+          `/api/attendance/corrections/${encodeURIComponent(id)}/approve`,
+          {
+            method: "POST",
+            body: JSON.stringify(body ?? {}),
+          }
+        ),
+      rejectCorrection: (id: string, body: { comment: string }) =>
+        request<AttendanceCorrectionRequestItem>(
+          `/api/attendance/corrections/${encodeURIComponent(id)}/reject`,
+          {
+            method: "POST",
+            body: JSON.stringify(body),
+          }
+        ),
+      getOtPolicy: () => request<OtPolicyConfig>("/api/attendance/ot-policy"),
+      verifyOtReview: (attendanceRecordId: string, body?: { note?: string }) =>
+        request<AttendanceOtReviewItem>(
+          `/api/attendance/ot-reviews/${encodeURIComponent(attendanceRecordId)}/verify`,
+          {
+            method: "POST",
+            body: JSON.stringify(body ?? {}),
+          }
+        ),
+      adjustOtReview: (
+        attendanceRecordId: string,
+        body: {
+          approvedOt15Minutes: number;
+          approvedHolidayBaseMinutes: number;
+          approvedHolidayOt3Minutes: number;
+          note: string;
+        }
+      ) =>
+        request<AttendanceOtReviewItem>(
+          `/api/attendance/ot-reviews/${encodeURIComponent(attendanceRecordId)}/adjust`,
+          {
+            method: "POST",
+            body: JSON.stringify(body),
+          }
+        ),
     },
     leave: {
       listTypes: (includeInactive = false) =>
