@@ -990,6 +990,11 @@ export function createApiClient(options: ApiClientOptions = {}) {
           }
         ),
       getOtPolicy: () => request<OtPolicyConfig>("/api/attendance/ot-policy"),
+      updateOtPolicy: (body: OtPolicyConfig) =>
+        request<OtPolicyConfig>("/api/attendance/ot-policy", {
+          method: "PATCH",
+          body: JSON.stringify(body),
+        }),
       verifyOtReview: (attendanceRecordId: string, body?: { note?: string }) =>
         request<AttendanceOtReviewItem>(
           `/api/attendance/ot-reviews/${encodeURIComponent(attendanceRecordId)}/verify`,

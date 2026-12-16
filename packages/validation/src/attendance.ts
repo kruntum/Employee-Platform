@@ -214,9 +214,19 @@ export const adjustOtReviewSchema = z.object({
     .max(500, "เหตุผลต้องไม่เกิน 500 ตัวอักษร"),
 });
 
+export const updateOtPolicySchema = z.object({
+  flexWeekdayRegularMinutes: z.number().int().min(60).max(960),
+  flexSaturdayRegularMinutes: z.number().int().min(60).max(960),
+  flexHolidayBaseMinutes: z.number().int().min(60).max(960),
+  otRateWeekday: z.number().min(0.5).max(10),
+  otRateHolidayBase: z.number().min(0.5).max(10),
+  otRateHolidayOvertime: z.number().min(0.5).max(10),
+});
+
 export type ListOtReviewsQuery = z.infer<typeof listOtReviewsQuerySchema>;
 export type VerifyOtReviewInput = z.infer<typeof verifyOtReviewSchema>;
 export type AdjustOtReviewInput = z.infer<typeof adjustOtReviewSchema>;
+export type UpdateOtPolicyInput = z.infer<typeof updateOtPolicySchema>;
 
 export type AttendanceSubmitFieldsInput = z.infer<
   typeof attendanceSubmitFieldsSchema

@@ -1,6 +1,7 @@
-import { CheckOutlined, EditOutlined } from "@ant-design/icons";
+import { CheckOutlined, EditOutlined, SettingOutlined } from "@ant-design/icons";
 import {
   calculateAttendanceMetrics,
+  DEFAULT_OT_POLICY,
   getCurrentPayrollMonth,
   getPayrollCycleRange,
   minutesToHoursDecimal,
@@ -26,6 +27,7 @@ import {
   useAdjustOtReviewMutation,
   useAdminAttendanceRecordsQuery,
   useOtPolicyQuery,
+  useUpdateOtPolicyMutation,
   useVerifyOtReviewMutation,
 } from "./useAttendance";
 
@@ -50,6 +52,49 @@ export function AttendanceOtReviewTab() {
 
   const verifyMutation = useVerifyOtReviewMutation();
   const adjustMutation = useAdjustOtReviewMutation();
+  const updatePolicyMutation = useUpdateOtPolicyMutation();
+
+  const [policyModalOpen, setPolicyModalOpen] = useState(false);
+  const [pWeekdayHours, setPWeekdayHours] = useState<number>(8);
+  const [pSatHours, setPSatHours] = useState<number>(4);
+  const [pHolHours, setPHolHours] = useState<number>(8);
+  const [pRateWeekday, setPRateWeekday] = useState<number>(1.5);
+  const [pRateHolBase, setPRateHolBase] = useState<number>(1.0);
+  const [pRateHolOt, setPRateHolOt] = useState<number>(3.0);
+
+  const openPolicyModal = () => {
+    const p = otPolicy ?? DEFAULT_OT_POLICY;
+    setPWeekdayHours(Math.round((p.flexWeekdayRegularMinutes / 60) * 100) / 100);
+    setPSatHours(Math.round((p.flexSaturdayRegularMinutes / 60) * 100) / 100);
+    setPHolHours(Math.round((p.flexHolidayBaseMinutes / 60) * 100) / 100);
+    setPRateWeekday(p.otRateWeekday);
+    setPRateHolBase(p.otRateHolidayBase);
+    setPRateHolOt(p.otRateHolidayOvertime);
+    setPolicyModalOpen(true);
+  };
+
+  const handleSavePolicy = async () => {
+    try {
+      await updatePolicyMutation.mutateAsync({
+        flexWeekdayRegularMinutes: Math.round(pWeekdayHours * 60),
+        flexSaturdayRegularMinutes: Math.round(pSatHours * 60),
+        flexHolidayBaseMinutes: Math.round(pHolHours * 60),
+        otRateWeekday: pRateWeekday,
+        otRateHolidayBase: pRateHolBase,
+        otRateHolidayOvertime: pRateHolOt,
+      });
+      void message.success(
+        bi("บันทึกเกณฑ์ชั่วโมงและตัวคูณ OT เรียบร้อยแล้ว", "OT policy saved")
+      );
+      setPolicyModalOpen(false);
+    } catch (err) {
+      void message.error(
+        err instanceof Error
+          ? err.message
+          : bi("บันทึกการตั้งค่าไม่สำเร็จ", "Failed to save OT policy")
+      );
+    }
+  };
 
   const [adjustTarget, setAdjustTarget] = useState<AttendanceRecordItem | null>(
     null
@@ -140,7 +185,9 @@ export function AttendanceOtReviewTab() {
     }
   };
 
+  const rateWeekday = otPolicy?.otRateWeekday ?? 1.5;
   const rateBase = otPolicy?.otRateHolidayBase ?? 1.0;
+  const rateHolOt = otPolicy?.otRateHolidayOvertime ?? 3.0;
 
   const columns: ColumnsType<AttendanceRecordItem> = [
     {
@@ -224,7 +271,7 @@ export function AttendanceOtReviewTab() {
       },
     },
     {
-      title: bi("OT 1.5x (ชม.)", "OT 1.5x (h)"),
+      title: bi(`OT ${rateWeekday}x (ชม.)`, `OT ${rateWeekday}x (h)`),
       key: "ot15",
       width: 105,
       render: (_, r) => {
@@ -268,7 +315,7 @@ export function AttendanceOtReviewTab() {
       },
     },
     {
-      title: bi("วันหยุด 3.0x", "Hol 3.0x"),
+      title: bi(`วันหยุด ${rateHolOt}x`, `Hol ${rateHolOt}x`),
       key: "hol3",
       width: 100,
       render: (_, r) => {
@@ -364,6 +411,16 @@ export function AttendanceOtReviewTab() {
             <Tag color="blue">
               {bi("รอบ HR", "HR Cycle")}: {cycle.from} – {cycle.to}
             </Tag>
+            <Button
+              size="small"
+              icon={<SettingOutlined />}
+              onClick={openPolicyModal}
+            >
+              {bi(
+                `ตั้งค่าตัวคูณ OT (${rateWeekday}x / วันหยุด ${rateBase}x, ${rateHolOt}x)`,
+                `OT Rates (${rateWeekday}x / Hol ${rateBase}x, ${rateHolOt}x)`
+              )}
+            </Button>
             <Text type="secondary" className="text-xs">
               {bi(
                 `แสดงรายการที่มี OT หรือโหมดยืดหยุ่น (${rows.length} รายการ)`,
@@ -452,6 +509,120 @@ export function AttendanceOtReviewTab() {
             </div>
           </div>
         )}
+      </Modal>
+      <Modal
+        open={policyModalOpen}
+        onCancel={() => setPolicyModalOpen(false)}
+        onOk={() => void handleSavePolicy()}
+        confirmLoading={updatePolicyMutation.isPending}
+        okText={bi("บันทึกการตั้งค่า OT", "Save OT Policy")}
+        cancelText={bi("ยกเลิก", "Cancel")}
+        title={bi("ตั้งค่าเกณฑ์ชั่วโมงและตัวคูณ OT (HR)", "Configure OT Thresholds & Multipliers")}
+      >
+        <div className="space-y-4 pt-2">
+          <div>
+            <Text strong className="mb-2 block text-xs">
+              {bi("1. ตัวคูณอัตรา OT (เท่า)", "1. OT Rate Multipliers (x)")}
+            </Text>
+            <div className="grid grid-cols-3 gap-3">
+              <div>
+                <Text className="mb-1 block text-xs">
+                  {bi("OT วันธรรมดา/เสาร์", "Weekday/Sat OT")}
+                </Text>
+                <InputNumber
+                  min={0.5}
+                  max={10}
+                  step={0.5}
+                  addonAfter="x"
+                  className="w-full"
+                  value={pRateWeekday}
+                  onChange={(v) => setPRateWeekday(Number(v ?? 1.5))}
+                />
+              </div>
+              <div>
+                <Text className="mb-1 block text-xs">
+                  {bi("วันหยุด (8 ชม.แรก)", "Holiday Base")}
+                </Text>
+                <InputNumber
+                  min={0.5}
+                  max={10}
+                  step={0.5}
+                  addonAfter="x"
+                  className="w-full"
+                  value={pRateHolBase}
+                  onChange={(v) => setPRateHolBase(Number(v ?? 1.0))}
+                />
+              </div>
+              <div>
+                <Text className="mb-1 block text-xs">
+                  {bi("วันหยุด (เกินเกณฑ์)", "Holiday OT")}
+                </Text>
+                <InputNumber
+                  min={0.5}
+                  max={10}
+                  step={0.5}
+                  addonAfter="x"
+                  className="w-full"
+                  value={pRateHolOt}
+                  onChange={(v) => setPRateHolOt(Number(v ?? 3.0))}
+                />
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <Text strong className="mb-2 block text-xs">
+              {bi(
+                "2. เกณฑ์ชั่วโมงขั้นต่ำก่อนคิด OT (โหมดยืดหยุ่น / วันหยุด)",
+                "2. Minimum Hours Before OT (Flexible / Holiday)"
+              )}
+            </Text>
+            <div className="grid grid-cols-3 gap-3">
+              <div>
+                <Text className="mb-1 block text-xs">
+                  {bi("จ.–ศ. (ปกติ)", "Mon–Fri Reg")}
+                </Text>
+                <InputNumber
+                  min={1}
+                  max={16}
+                  step={0.5}
+                  addonAfter={bi("ชม.", "h")}
+                  className="w-full"
+                  value={pWeekdayHours}
+                  onChange={(v) => setPWeekdayHours(Number(v ?? 8))}
+                />
+              </div>
+              <div>
+                <Text className="mb-1 block text-xs">
+                  {bi("วันเสาร์ (ปกติ)", "Saturday Reg")}
+                </Text>
+                <InputNumber
+                  min={1}
+                  max={16}
+                  step={0.5}
+                  addonAfter={bi("ชม.", "h")}
+                  className="w-full"
+                  value={pSatHours}
+                  onChange={(v) => setPSatHours(Number(v ?? 4))}
+                />
+              </div>
+              <div>
+                <Text className="mb-1 block text-xs">
+                  {bi("วันหยุด (ฐาน)", "Holiday Base")}
+                </Text>
+                <InputNumber
+                  min={1}
+                  max={16}
+                  step={0.5}
+                  addonAfter={bi("ชม.", "h")}
+                  className="w-full"
+                  value={pHolHours}
+                  onChange={(v) => setPHolHours(Number(v ?? 8))}
+                />
+              </div>
+            </div>
+          </div>
+        </div>
       </Modal>
     </>
   );

@@ -12,6 +12,7 @@ import {
   paginationQuerySchema,
   rejectAttendanceCorrectionSchema,
   updateCompanySiteSchema,
+  updateOtPolicySchema,
   updateSiteGeofenceSchema,
   verifyOtReviewSchema,
 } from "@employee-platform/validation";
@@ -30,6 +31,7 @@ import {
 import {
   adjustAttendanceOt,
   getOtPolicy,
+  updateOtPolicy,
   verifyAttendanceOt,
 } from "./attendance-ot-review.service";
 import {
@@ -279,6 +281,17 @@ export async function rejectCorrectionHandler(c: AuthContext) {
 
 export async function getOtPolicyHandler(c: AuthContext) {
   const data = await getOtPolicy();
+  return c.json({ success: true, data }, 200);
+}
+
+export async function updateOtPolicyHandler(c: AuthContext) {
+  const authUser = c.get("authUser");
+  const body = updateOtPolicySchema.parse(await c.req.json());
+  const data = await updateOtPolicy({
+    input: body,
+    actorUserId: authUser.id,
+    reqMeta: extractRequestMeta(c),
+  });
   return c.json({ success: true, data }, 200);
 }
 

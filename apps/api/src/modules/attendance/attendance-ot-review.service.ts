@@ -7,7 +7,10 @@ import {
   calculateAttendanceMetrics,
   ERROR_CODES,
 } from "@employee-platform/shared";
-import type { AdjustOtReviewInput } from "@employee-platform/validation";
+import type {
+  AdjustOtReviewInput,
+  UpdateOtPolicyInput,
+} from "@employee-platform/validation";
 import { and, asc, eq } from "drizzle-orm";
 import * as schema from "../../../../../drizzle/schema";
 import { db } from "../../lib/db";
@@ -42,6 +45,82 @@ async function hydrateOtReview(
 }
 
 export async function getOtPolicy(): Promise<OtPolicyConfig> {
+  return getOtPolicyConfig();
+}
+
+export async function updateOtPolicy(params: {
+  input: UpdateOtPolicyInput;
+  actorUserId: string;
+  reqMeta: RequestMeta;
+}): Promise<OtPolicyConfig> {
+  const { input, actorUserId, reqMeta } = params;
+  const entries: Array<{ key: string; value: number; description: string }> = [
+    {
+      key: "attendance.flex_weekday_regular_minutes",
+      value: input.flexWeekdayRegularMinutes,
+      description: "Flexible mode weekday regular threshold in minutes",
+    },
+    {
+      key: "attendance.flex_saturday_regular_minutes",
+      value: input.flexSaturdayRegularMinutes,
+      description: "Flexible mode Saturday regular threshold in minutes",
+    },
+    {
+      key: "attendance.flex_holiday_base_minutes",
+      value: input.flexHolidayBaseMinutes,
+      description: "Holiday/Sunday base hours before overtime multiplier in minutes",
+    },
+    {
+      key: "attendance.ot_rate_weekday",
+      value: input.otRateWeekday,
+      description: "Normal workday OT multiplier",
+    },
+    {
+      key: "attendance.ot_rate_holiday_base",
+      value: input.otRateHolidayBase,
+      description: "Holiday/Sunday base hours multiplier",
+    },
+    {
+      key: "attendance.ot_rate_holiday_overtime",
+      value: input.otRateHolidayOvertime,
+      description: "Holiday/Sunday overtime multiplier beyond base hours",
+    },
+  ];
+
+  const now = new Date();
+  await db.transaction(async (tx) => {
+    for (const item of entries) {
+      await tx
+        .insert(schema.systemSettings)
+        .values({
+          key: item.key,
+          value: item.value,
+          description: item.description,
+          updatedBy: actorUserId,
+          updatedAt: now,
+        })
+        .onConflictDoUpdate({
+          target: schema.systemSettings.key,
+          set: {
+            value: item.value,
+            updatedBy: actorUserId,
+            updatedAt: now,
+          },
+        });
+    }
+
+    await tx.insert(schema.auditLogs).values({
+      actorUserId,
+      action: "attendance_ot_policy.updated",
+      resourceType: "system_settings",
+      resourceId: "attendance.ot_policy",
+      summary: `Updated OT policy rates (${input.otRateWeekday}x / Hol ${input.otRateHolidayBase}x / Hol OT ${input.otRateHolidayOvertime}x)`,
+      metadata: input,
+      ipAddress: reqMeta.ipAddress ?? null,
+      userAgent: reqMeta.userAgent ?? null,
+    });
+  });
+
   return getOtPolicyConfig();
 }
 

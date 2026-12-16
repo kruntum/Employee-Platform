@@ -1,6 +1,7 @@
 import type {
   AttendanceCorrectionStatus,
   AttendanceCorrectionType,
+  OtPolicyConfig,
 } from "@employee-platform/shared";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiClient as api } from "../../services/api";
@@ -296,6 +297,17 @@ export function useOtPolicyQuery(enabled = true) {
     queryFn: async () => (await api.attendance.getOtPolicy()).data,
     enabled,
     staleTime: 60_000,
+  });
+}
+
+export function useUpdateOtPolicyMutation() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (body: OtPolicyConfig) =>
+      (await api.attendance.updateOtPolicy(body)).data,
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: attendanceKeys.all });
+    },
   });
 }
 

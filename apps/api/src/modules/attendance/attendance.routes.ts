@@ -25,6 +25,7 @@ import {
   listValidationEventsHandler,
   rejectCorrectionHandler,
   updateGeofenceHandler,
+  updateOtPolicyHandler,
   updateSiteHandler,
   verifyOtReviewHandler,
 } from "./attendance.handler";
@@ -97,6 +98,11 @@ attendanceRoutes.get(
   "/ot-policy",
   requirePermission(PERMISSIONS.ATTENDANCE_VIEW),
   getOtPolicyHandler
+);
+attendanceRoutes.patch(
+  "/ot-policy",
+  requirePermission(PERMISSIONS.ATTENDANCE_MANAGE),
+  updateOtPolicyHandler
 );
 attendanceRoutes.post(
   "/ot-reviews/:attendanceRecordId/verify",
