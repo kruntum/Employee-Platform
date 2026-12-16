@@ -109,6 +109,12 @@ const PERMISSION_LABELS: Record<
     nameEn: "Import Error Reports (CSV / Excel)",
     descEn: "Import historical error reports and costs from CSV/Excel",
   },
+  "export_job.manage": {
+    nameTh: "จัดการและแก้ไขทะเบียนงานส่งออก",
+    descTh: "เพิ่มและแก้ไขข้อมูลในทะเบียนงานส่งออก (เฉพาะระดับ Manager ขึ้นไป)",
+    nameEn: "Manage Export Jobs",
+    descEn: "Create and edit export jobs register records (Manager+)",
+  },
   "export_job.import": {
     nameTh: "นำเข้าทะเบียนงานส่งออก (Excel / CSV)",
     descTh: "นำเข้าและอัปเดตทะเบียนงานส่งออก (Export Jobs) จากไฟล์ Excel/CSV",

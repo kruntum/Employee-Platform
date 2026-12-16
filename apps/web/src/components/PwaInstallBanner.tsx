@@ -4,7 +4,7 @@ import {
   MobileOutlined,
   ShareAltOutlined,
 } from "@ant-design/icons";
-import { Button, Modal, Steps, Typography } from "antd";
+import { Button, Modal, Steps, Typography, theme } from "antd";
 import { useState } from "react";
 import { usePwaInstall } from "../features/attendance/usePwaInstall";
 import { useT } from "../i18n";
@@ -126,6 +126,7 @@ export function PwaInstallGuideModal({
 }
 
 export function PwaInstallBanner() {
+  const { token } = theme.useToken();
   const { t } = useT();
   const { platform, canPromptNative, showBanner, promptInstall, dismissBanner } =
     usePwaInstall();
@@ -135,12 +136,25 @@ export function PwaInstallBanner() {
 
   return (
     <>
-      <div className="mx-3 mt-2 flex items-center justify-between gap-2 rounded-xl border border-blue-200 bg-blue-50 px-3 py-2 text-xs text-blue-900 dark:border-blue-800 dark:bg-blue-950/60 dark:text-blue-100">
+      <div
+        className="mx-3 mt-2 flex items-center justify-between gap-2 rounded-xl border px-3 py-2 text-xs"
+        style={{
+          backgroundColor: token.colorInfoBg,
+          borderColor: token.colorInfoBorder,
+          color: token.colorText,
+        }}
+      >
         <div className="flex min-w-0 items-center gap-2">
           {platform === "ios" ? (
-            <ShareAltOutlined className="shrink-0 text-blue-600 dark:text-blue-300" />
+            <ShareAltOutlined
+              className="shrink-0"
+              style={{ color: token.colorPrimary }}
+            />
           ) : (
-            <MobileOutlined className="shrink-0 text-blue-600 dark:text-blue-300" />
+            <MobileOutlined
+              className="shrink-0"
+              style={{ color: token.colorPrimary }}
+            />
           )}
           <span className="truncate font-medium">
             {platform === "ios"

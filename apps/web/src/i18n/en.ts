@@ -199,8 +199,9 @@ export const en: Record<TranslationKey, string> = {
   "err.import.importAnother": "Import Another File",
 
   // Smart Attendance & Mobile PWA
+  "nav.timeLeave": "Time & Leave",
   "nav.attendance": "Attendance",
-  "nav.attendanceMobile": "Mobile Check-in",
+  "nav.attendanceMobile": "Check-in & Leave (Mobile)",
   "nav.attendanceAdmin": "Attendance Records",
   "nav.attendanceSites": "Company Sites & Geofences",
   "att.mobile.tabAttend": "Attend",
@@ -236,4 +237,21 @@ export const en: Record<TranslationKey, string> = {
   "att.admin.subtitle": "Review check-in/out times, auto-detected sites, GPS accuracy, and private photo evidence",
   "att.sites.title": "Company Sites & Geofences",
   "att.sites.subtitle": "Manage GPS coordinates and radius boundaries for automatic attendance site detection",
+
+  // Phase 6: Leave Management
+  "nav.leaveManage": "Leave Management",
+  "att.mobile.tabLeave": "Leave",
+  "leave.title": "Leave Management",
+  "leave.subtitle": "Approve requests, review team leave schedule, allocate annual quotas, and manage holidays & policies",
+  "leave.myTitle": "My Leave",
+  "leave.requestBtn": "Request Leave",
+  "leave.status.PENDING": "Pending",
+  "leave.status.APPROVED": "Approved",
+  "leave.status.REJECTED": "Rejected",
+  "leave.status.CANCELLED": "Cancelled",
+  "leave.duration.FULL_DAY": "Full Day",
+  "leave.duration.HALF_DAY": "Half Day",
+  "leave.duration.HOURLY": "Hourly",
+  "leave.period.MORNING": "Morning (08:30–12:00)",
+  "leave.period.AFTERNOON": "Afternoon (13:30–17:30)",
 };

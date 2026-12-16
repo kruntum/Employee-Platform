@@ -415,16 +415,22 @@ export function ErrorImportPage() {
                 }}
                 optionType="button"
                 options={[
-                  {
-                    label: t("err.import.targetErrors"),
-                    value: "ERROR_REPORTS",
-                    disabled: !canImportErrors,
-                  },
-                  {
-                    label: t("err.import.targetJobs"),
-                    value: "EXPORT_JOBS",
-                    disabled: !canImportExportJobs,
-                  },
+                  ...(canImportErrors
+                    ? [
+                        {
+                          label: t("err.import.targetErrors"),
+                          value: "ERROR_REPORTS" as const,
+                        },
+                      ]
+                    : []),
+                  ...(canImportExportJobs
+                    ? [
+                        {
+                          label: t("err.import.targetJobs"),
+                          value: "EXPORT_JOBS" as const,
+                        },
+                      ]
+                    : []),
                 ]}
               />
             </div>
@@ -452,24 +458,26 @@ export function ErrorImportPage() {
                   {t("err.import.selectFile")}
                 </Button>
               </Upload>
-              <Button
-                icon={<DownloadOutlined />}
-                onClick={() =>
-                  mode === "EXPORT_JOBS"
-                    ? downloadExportJobsExcelTemplate(templateRefData)
-                    : downloadErrorReportsExcelTemplate(templateRefData)
-                }
-              >
-                {mode === "EXPORT_JOBS"
-                  ? bi(
-                      "ดาวน์โหลด Template งานส่งออก (.xlsx)",
-                      "Download Export Jobs Template (.xlsx)"
-                    )
-                  : bi(
-                      "ดาวน์โหลด Template ความผิดพลาด (.xlsx)",
-                      "Download Error Reports Template (.xlsx)"
-                    )}
-              </Button>
+              {canImportExportJobs && (
+                <Button
+                  icon={<DownloadOutlined />}
+                  onClick={() =>
+                    mode === "EXPORT_JOBS"
+                      ? downloadExportJobsExcelTemplate(templateRefData)
+                      : downloadErrorReportsExcelTemplate(templateRefData)
+                  }
+                >
+                  {mode === "EXPORT_JOBS"
+                    ? bi(
+                        "ดาวน์โหลด Template งานส่งออก (.xlsx)",
+                        "Download Export Jobs Template (.xlsx)"
+                      )
+                    : bi(
+                        "ดาวน์โหลด Template ความผิดพลาด (.xlsx)",
+                        "Download Error Reports Template (.xlsx)"
+                      )}
+                </Button>
+              )}
               {fileName && (
                 <Typography.Text>
                   {bi("ไฟล์:", "File:")} <strong>{fileName}</strong> ({rawRows.length}{" "}

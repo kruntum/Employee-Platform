@@ -183,12 +183,16 @@ export function MobileHistoryPage() {
             ).map(({ label, ev }) => (
               <div
                 key={label}
-                className="space-y-1.5 rounded-xl border border-slate-200 p-2.5 dark:border-slate-700"
+                className="space-y-1.5 rounded-xl border p-2.5"
+                style={{
+                  borderColor: token.colorBorderSecondary,
+                  backgroundColor: token.colorBgContainer,
+                }}
               >
                 <div className="flex items-center justify-between text-xs font-semibold">
                   <span>{label}</span>
                   {ev && (
-                    <span className="text-blue-600 dark:text-blue-400">
+                    <span style={{ color: token.colorPrimary }}>
                       {dayjs(ev.serverTimestamp).format("HH:mm:ss")} •{" "}
                       {lang === "th"
                         ? ev.detectedSite.nameTh
@@ -202,7 +206,8 @@ export function MobileHistoryPage() {
                       ev.storageObjectId
                     )}
                     alt={label}
-                    className="max-h-60 w-full rounded-lg bg-slate-100 object-contain dark:bg-slate-900"
+                    className="max-h-60 w-full rounded-lg object-contain"
+                    style={{ backgroundColor: token.colorFillAlter }}
                   />
                 ) : (
                   <Text type="secondary" className="text-xs">

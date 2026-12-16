@@ -2,6 +2,7 @@ import {
   CalendarOutlined,
   ClockCircleOutlined,
   DesktopOutlined,
+  FileTextOutlined,
   UserOutlined,
 } from "@ant-design/icons";
 import { Avatar, Button, theme } from "antd";
@@ -37,6 +38,11 @@ export function MobileShellLayout({ children }: MobileShellLayoutProps) {
       key: "/m/attendance",
       label: t("att.mobile.tabAttend"),
       icon: <ClockCircleOutlined className="text-lg" />,
+    },
+    {
+      key: "/m/leave",
+      label: t("att.mobile.tabLeave"),
+      icon: <FileTextOutlined className="text-lg" />,
     },
     {
       key: "/m/history",

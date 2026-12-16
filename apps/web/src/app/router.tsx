@@ -117,6 +117,16 @@ const MobileAccountPage = lazy(() =>
     default: m.MobileAccountPage,
   }))
 );
+const MobileLeavePage = lazy(() =>
+  import("../pages/mobile/MobileLeavePage").then((m) => ({
+    default: m.MobileLeavePage,
+  }))
+);
+const LeaveManagementPage = lazy(() =>
+  import("../pages/LeaveManagementPage").then((m) => ({
+    default: m.LeaveManagementPage,
+  }))
+);
 
 function PageLoader() {
   return (
@@ -274,6 +284,14 @@ const router = createBrowserRouter([
         ),
       },
       {
+        path: "/operations/leaves",
+        element: (
+          <ProtectedRoute requiredPermission={PERMISSIONS.LEAVE_VIEW_DEPARTMENT}>
+            <LeaveManagementPage />
+          </ProtectedRoute>
+        ),
+      },
+      {
         path: "/accounts",
         element: (
           <ProtectedRoute requiredPermission={PERMISSIONS.MEMBER_VIEW}>
@@ -332,6 +350,14 @@ const router = createBrowserRouter([
         element: (
           <ProtectedRoute requiredPermission={PERMISSIONS.ATTENDANCE_VIEW}>
             <MobileAttendancePage />
+          </ProtectedRoute>
+        ),
+      },
+      {
+        path: "leave",
+        element: (
+          <ProtectedRoute requiredPermission={PERMISSIONS.LEAVE_VIEW_OWN}>
+            <MobileLeavePage />
           </ProtectedRoute>
         ),
       },

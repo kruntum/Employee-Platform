@@ -1,6 +1,7 @@
 export * from "./auth";
 export * from "./attendance";
 export * from "./error-reporting";
+export * from "./leave";
 export * from "./organization";
 export * from "./rbac";
 export * from "./storage";

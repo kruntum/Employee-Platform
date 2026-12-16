@@ -138,7 +138,7 @@ errorReportingRoutes.get(
 
 errorReportingRoutes.post(
   "/export-jobs",
-  requirePermission(PERMISSIONS.ERROR_RECORD_CREATE),
+  requirePermission(PERMISSIONS.EXPORT_JOB_MANAGE),
   async (c) => {
     const authUser = c.get("authUser");
     const body = createExportJobSchema.parse(await c.req.json());
@@ -153,7 +153,7 @@ errorReportingRoutes.post(
 
 errorReportingRoutes.patch(
   "/export-jobs/:id",
-  requirePermission(PERMISSIONS.ERROR_RECORD_MANAGE),
+  requirePermission(PERMISSIONS.EXPORT_JOB_MANAGE),
   async (c) => {
     const authUser = c.get("authUser");
     const id = uuidSchema.parse(c.req.param("id"));

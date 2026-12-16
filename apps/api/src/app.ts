@@ -12,6 +12,7 @@ import { auditLogsRoutes } from "./modules/audit-logs/audit-logs.routes";
 import { dashboardRoutes } from "./modules/dashboard/dashboard.routes";
 import { departmentsRoutes } from "./modules/departments/departments.routes";
 import { errorReportingRoutes } from "./modules/error-reporting/error-reporting.routes";
+import { leaveRoutes } from "./modules/leave/leave.routes";
 import { membersRoutes } from "./modules/members/members.routes";
 import { notificationsRoutes } from "./modules/notifications/notifications.routes";
 import { permissionsRoutes } from "./modules/permissions/permissions.routes";
@@ -74,6 +75,9 @@ export function createApp() {
   // Operations Module: Smart Attendance & Private Object Storage (MinIO + Sharp)
   app.route("/api/attendance", attendanceRoutes);
   app.route("/api/storage", storageRoutes);
+
+  // Operations Module: Phase 6 Leave Management
+  app.route("/api/leave", leaveRoutes);
 
   app.notFound(notFoundHandler);
   app.onError(errorHandler);

@@ -9,6 +9,7 @@ import {
   ContainerOutlined,
   EnvironmentOutlined,
   ExclamationCircleOutlined,
+  FileTextOutlined,
   IdcardOutlined,
   KeyOutlined,
   LogoutOutlined,
@@ -55,6 +56,7 @@ interface AppShellLayoutProps {
 }
 
 const ORG_GROUP_KEY = "group:organization";
+const TIME_LEAVE_GROUP_KEY = "group:time-leave";
 const OPERATIONS_GROUP_KEY = "group:operations";
 const ACCESS_GROUP_KEY = "group:access";
 
@@ -81,9 +83,11 @@ function getBreadcrumbKeys(pathname: string): TranslationKey[] {
   if (pathname.startsWith("/operations/error-import"))
     return ["nav.operations", "nav.errorImport"];
   if (pathname.startsWith("/operations/attendance"))
-    return ["nav.operations", "nav.attendanceAdmin"];
+    return ["nav.timeLeave", "nav.attendanceAdmin"];
   if (pathname.startsWith("/operations/sites"))
-    return ["nav.operations", "nav.attendanceSites"];
+    return ["nav.timeLeave", "nav.attendanceSites"];
+  if (pathname.startsWith("/operations/leaves"))
+    return ["nav.timeLeave", "nav.leaveManage"];
   if (pathname.startsWith("/accounts"))
     return ["nav.accessSecurity", "nav.accounts"];
   if (pathname.startsWith("/roles"))
@@ -113,6 +117,8 @@ function getSelectedNavKey(pathname: string): string {
     return "/operations/attendance";
   if (pathname.startsWith("/operations/sites"))
     return "/operations/sites";
+  if (pathname.startsWith("/operations/leaves"))
+    return "/operations/leaves";
   if (pathname.startsWith("/accounts")) return "/accounts";
   if (pathname.startsWith("/roles")) return "/roles";
   if (pathname.startsWith("/permissions")) return "/permissions";
@@ -129,6 +135,13 @@ function getParentGroupKey(pathname: string): string | null {
     pathname.startsWith("/positions")
   ) {
     return ORG_GROUP_KEY;
+  }
+  if (
+    pathname.startsWith("/operations/attendance") ||
+    pathname.startsWith("/operations/leaves") ||
+    pathname.startsWith("/operations/sites")
+  ) {
+    return TIME_LEAVE_GROUP_KEY;
   }
   if (pathname.startsWith("/operations/")) {
     return OPERATIONS_GROUP_KEY;
@@ -166,6 +179,7 @@ export function AppShellLayout({ children }: AppShellLayoutProps) {
   const canImportErrors = useHasPermission(PERMISSIONS.ERROR_RECORD_IMPORT);
   const canViewAttendance = useHasPermission(PERMISSIONS.ATTENDANCE_VIEW);
   const canManageAttendance = useHasPermission(PERMISSIONS.ATTENDANCE_MANAGE);
+  const canViewLeaveTeam = useHasPermission(PERMISSIONS.LEAVE_VIEW_DEPARTMENT);
   const logoutMutation = useLogoutMutation();
 
   const [openKeys, setOpenKeys] = useState<string[]>(() => {
@@ -224,7 +238,7 @@ export function AppShellLayout({ children }: AppShellLayoutProps) {
       });
     }
 
-    const operationsChildren: NonNullable<MenuProps["items"]> = [
+    const timeLeaveChildren: NonNullable<MenuProps["items"]> = [
       ...(canViewAttendance
         ? [
             {
@@ -241,6 +255,19 @@ export function AppShellLayout({ children }: AppShellLayoutProps) {
               icon: <ClockCircleOutlined />,
               label: t("nav.attendanceAdmin"),
             },
+          ]
+        : []),
+      ...(canViewLeaveTeam
+        ? [
+            {
+              key: "/operations/leaves",
+              icon: <FileTextOutlined />,
+              label: t("nav.leaveManage"),
+            },
+          ]
+        : []),
+      ...(canManageAttendance
+        ? [
             {
               key: "/operations/sites",
               icon: <EnvironmentOutlined />,
@@ -248,6 +275,18 @@ export function AppShellLayout({ children }: AppShellLayoutProps) {
             },
           ]
         : []),
+    ];
+
+    if (timeLeaveChildren.length > 0) {
+      items.push({
+        key: TIME_LEAVE_GROUP_KEY,
+        icon: <ClockCircleOutlined />,
+        label: t("nav.timeLeave"),
+        children: timeLeaveChildren,
+      });
+    }
+
+    const operationsChildren: NonNullable<MenuProps["items"]> = [
       ...(canViewErrors
         ? [
             {
@@ -362,6 +401,7 @@ export function AppShellLayout({ children }: AppShellLayoutProps) {
     canImportErrors,
     canViewAttendance,
     canManageAttendance,
+    canViewLeaveTeam,
   ]);
 
   const densityMenuItems: MenuProps["items"] = [

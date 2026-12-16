@@ -18,6 +18,7 @@ import {
   Space,
   Switch,
   Tag,
+  theme,
 } from "antd";
 import type { ColumnsType } from "antd/es/table";
 import { useState } from "react";
@@ -28,6 +29,7 @@ import { getCurrentGpsPosition } from "../features/attendance/media-utils";
 import {
   useCompanySitesQuery,
   useCreateGeofenceMutation,
+  useCreateSiteMutation,
   useUpdateGeofenceMutation,
   useUpdateSiteMutation,
 } from "../features/attendance/useAttendance";
@@ -41,13 +43,17 @@ interface GeofenceRow extends SiteGeofenceItem {
 }
 
 export function CompanySitesPage() {
+  const { token } = theme.useToken();
   const { message } = App.useApp();
   const { t, bi, lang } = useT();
   const { data: sites, isLoading } = useCompanySitesQuery();
+  const createSiteMutation = useCreateSiteMutation();
   const updateSiteMutation = useUpdateSiteMutation();
   const createGeoMutation = useCreateGeofenceMutation();
   const updateGeoMutation = useUpdateGeofenceMutation();
 
+  const [siteModalOpen, setSiteModalOpen] = useState(false);
+  const [siteForm] = Form.useForm();
   const [editingGeo, setEditingGeo] = useState<GeofenceRow | null>(null);
   const [creatingForSite, setCreatingForSite] =
     useState<CompanySiteWithGeofences | null>(null);
@@ -90,11 +96,11 @@ export function CompanySitesPage() {
     });
   };
 
-  const fillCurrentGps = async () => {
+  const fillCurrentGps = async (targetForm = geoForm) => {
     setLocating(true);
     try {
       const gps = await getCurrentGpsPosition(12000);
-      geoForm.setFieldsValue({
+      targetForm.setFieldsValue({
         latitude: Number(gps.latitude.toFixed(6)),
         longitude: Number(gps.longitude.toFixed(6)),
       });
@@ -109,6 +115,36 @@ export function CompanySitesPage() {
     } finally {
       setLocating(false);
     }
+  };
+
+  const handleCreateSite = async () => {
+    const v = await siteForm.validateFields();
+    const created = await createSiteMutation.mutateAsync({
+      code: String(v.code).trim().toUpperCase(),
+      nameTh: v.nameTh,
+      nameEn: v.nameEn,
+      address: v.address || null,
+      isActive: true,
+    });
+    if (
+      typeof v.latitude === "number" &&
+      typeof v.longitude === "number"
+    ) {
+      await createGeoMutation.mutateAsync({
+        siteId: created.id,
+        name: `${v.nameEn} Main Area`,
+        latitude: v.latitude,
+        longitude: v.longitude,
+        radiusMeters: v.radiusMeters ?? 150,
+        priority: 10,
+        isActive: true,
+      });
+    }
+    message.success(
+      bi(`เพิ่มสาขา "${v.nameTh}" เรียบร้อยแล้ว`, `Created site "${v.nameEn}"`)
+    );
+    setSiteModalOpen(false);
+    siteForm.resetFields();
   };
 
   const handleSaveGeo = async () => {
@@ -202,15 +238,33 @@ export function CompanySitesPage() {
       <PageHeader
         title={t("att.sites.title")}
         subtitle={t("att.sites.subtitle")}
+        extra={
+          <Button
+            type="primary"
+            icon={<PlusOutlined />}
+            onClick={() => {
+              siteForm.resetFields();
+              siteForm.setFieldsValue({ radiusMeters: 150 });
+              setSiteModalOpen(true);
+            }}
+          >
+            {bi("เพิ่มสาขาใหม่", "Add Company Site")}
+          </Button>
+        }
       />
 
       <div className="flex flex-wrap gap-2">
         {(sites ?? []).map((site) => (
           <div
             key={site.id}
-            className="flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs dark:border-slate-700 dark:bg-slate-900"
+            className="flex items-center gap-2 rounded-lg border px-3 py-1.5 text-xs"
+            style={{
+              backgroundColor: token.colorBgContainer,
+              borderColor: token.colorBorderSecondary,
+              color: token.colorText,
+            }}
           >
-            <EnvironmentOutlined className="text-blue-500" />
+            <EnvironmentOutlined style={{ color: token.colorPrimary }} />
             <span className="font-semibold">
               {lang === "th" ? site.nameTh : site.nameEn}
             </span>
@@ -324,6 +378,88 @@ export function CompanySitesPage() {
           >
             <Switch />
           </Form.Item>
+        </Form>
+      </Modal>
+
+      <Modal
+        open={siteModalOpen}
+        onCancel={() => setSiteModalOpen(false)}
+        onOk={() => void handleCreateSite()}
+        confirmLoading={
+          createSiteMutation.isPending || createGeoMutation.isPending
+        }
+        title={bi("เพิ่มสาขาบริษัทใหม่", "Add New Company Site")}
+      >
+        <Form form={siteForm} layout="vertical" className="pt-2">
+          <Form.Item
+            name="code"
+            label={bi("รหัสสาขา (อังกฤษตัวใหญ่ เช่น BANGKOK)", "Site Code (e.g. BANGKOK)")}
+            rules={[
+              { required: true },
+              {
+                pattern: /^[A-Za-z0-9_]+$/,
+                message: bi("ใช้เฉพาะ A-Z, 0-9 และ _", "Use A-Z, 0-9, _ only"),
+              },
+            ]}
+          >
+            <Input placeholder="BANGKOK" />
+          </Form.Item>
+          <div className="grid grid-cols-2 gap-3">
+            <Form.Item
+              name="nameTh"
+              label={bi("ชื่อสาขา (ไทย)", "Site Name (TH)")}
+              rules={[{ required: true }]}
+            >
+              <Input placeholder="สาขากรุงเทพฯ" />
+            </Form.Item>
+            <Form.Item
+              name="nameEn"
+              label={bi("ชื่อสาขา (EN)", "Site Name (EN)")}
+              rules={[{ required: true }]}
+            >
+              <Input placeholder="Bangkok" />
+            </Form.Item>
+          </div>
+          <Form.Item name="address" label={bi("ที่อยู่ (ไม่บังคับ)", "Address (optional)")}>
+            <Input />
+          </Form.Item>
+
+          <div className="mb-3">
+            <Button
+              icon={<AimOutlined />}
+              loading={locating}
+              onClick={() => void fillCurrentGps(siteForm)}
+            >
+              {bi(
+                "ดึงพิกัด GPS ปัจจุบันของอุปกรณ์นี้",
+                "Use Current Device GPS"
+              )}
+            </Button>
+          </div>
+
+          <div className="grid grid-cols-3 gap-3">
+            <Form.Item
+              name="latitude"
+              label="Latitude"
+              rules={[{ required: true }]}
+            >
+              <InputNumber style={{ width: "100%" }} step={0.0001} placeholder="13.7563" />
+            </Form.Item>
+            <Form.Item
+              name="longitude"
+              label="Longitude"
+              rules={[{ required: true }]}
+            >
+              <InputNumber style={{ width: "100%" }} step={0.0001} placeholder="100.5018" />
+            </Form.Item>
+            <Form.Item
+              name="radiusMeters"
+              label={bi("รัศมี (ม.)", "Radius (m)")}
+              rules={[{ required: true }]}
+            >
+              <InputNumber min={15} max={5000} style={{ width: "100%" }} />
+            </Form.Item>
+          </div>
         </Form>
       </Modal>
     </div>

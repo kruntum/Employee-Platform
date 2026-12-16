@@ -47,6 +47,7 @@ export const PERMISSIONS = {
   ERROR_RECORD_CREATE: "error_record.create",
   ERROR_RECORD_MANAGE: "error_record.manage",
   ERROR_RECORD_IMPORT: "error_record.import",
+  EXPORT_JOB_MANAGE: "export_job.manage",
   EXPORT_JOB_IMPORT: "export_job.import",
   ERROR_RECORD_COST_VIEW: "error_record.cost_view",
 
@@ -55,6 +56,16 @@ export const PERMISSIONS = {
   ATTENDANCE_CHECKIN: "attendance.checkin",
   ATTENDANCE_CHECKOUT: "attendance.checkout",
   ATTENDANCE_MANAGE: "attendance.manage",
+
+  // Leave Management
+  LEAVE_VIEW_OWN: "leave.view.own",
+  LEAVE_VIEW_DEPARTMENT: "leave.view.department",
+  LEAVE_VIEW_ALL: "leave.view.all",
+  LEAVE_CREATE: "leave.create",
+  LEAVE_CANCEL_OWN: "leave.cancel.own",
+  LEAVE_APPROVE: "leave.approve",
+  LEAVE_POLICY_MANAGE: "leave.policy.manage",
+  LEAVE_BALANCE_MANAGE: "leave.balance.manage",
 
   // System
   AUDIT_LOG_VIEW: "audit_log.view",
@@ -192,6 +203,13 @@ export const PERMISSION_REGISTRY: readonly PermissionDefinition[] = [
     defaultScope: "all",
   },
   {
+    key: PERMISSIONS.EXPORT_JOB_MANAGE,
+    module: "error_record",
+    name: "Manage Export Jobs",
+    description: "Create and edit export jobs register records (Manager+)",
+    defaultScope: "all",
+  },
+  {
     key: PERMISSIONS.EXPORT_JOB_IMPORT,
     module: "error_record",
     name: "Import Export Jobs (Excel/CSV)",
@@ -232,6 +250,62 @@ export const PERMISSION_REGISTRY: readonly PermissionDefinition[] = [
     name: "Manage Attendance & Sites",
     description:
       "Manage company sites, geofences, and view all employee attendance records & evidence",
+    defaultScope: "all",
+  },
+  {
+    key: PERMISSIONS.LEAVE_VIEW_OWN,
+    module: "leave",
+    name: "View Own Leave",
+    description: "View own leave requests and leave balances",
+    defaultScope: "own",
+  },
+  {
+    key: PERMISSIONS.LEAVE_VIEW_DEPARTMENT,
+    module: "leave",
+    name: "View Department Leave",
+    description: "View leave requests and balances within own department",
+    defaultScope: "department",
+  },
+  {
+    key: PERMISSIONS.LEAVE_VIEW_ALL,
+    module: "leave",
+    name: "View All Leave",
+    description: "View leave requests and balances across all departments",
+    defaultScope: "all",
+  },
+  {
+    key: PERMISSIONS.LEAVE_CREATE,
+    module: "leave",
+    name: "Create Leave Request",
+    description: "Submit own leave requests and upload supporting attachments",
+    defaultScope: "own",
+  },
+  {
+    key: PERMISSIONS.LEAVE_CANCEL_OWN,
+    module: "leave",
+    name: "Cancel Own Leave",
+    description: "Cancel own eligible pending or upcoming approved leave requests",
+    defaultScope: "own",
+  },
+  {
+    key: PERMISSIONS.LEAVE_APPROVE,
+    module: "leave",
+    name: "Approve / Reject Leave",
+    description: "Approve, reject, or cancel employee leave requests within scope",
+    defaultScope: "all",
+  },
+  {
+    key: PERMISSIONS.LEAVE_POLICY_MANAGE,
+    module: "leave",
+    name: "Manage Leave Policies",
+    description: "Manage leave types, company holidays, and blackout periods",
+    defaultScope: "all",
+  },
+  {
+    key: PERMISSIONS.LEAVE_BALANCE_MANAGE,
+    module: "leave",
+    name: "Manage Leave Balances",
+    description: "Allocate annual leave quotas and manually adjust employee balances",
     defaultScope: "all",
   },
   {

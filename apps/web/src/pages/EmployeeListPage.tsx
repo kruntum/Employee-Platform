@@ -1,4 +1,5 @@
 import {
+  DownloadOutlined,
   EditOutlined,
   EyeOutlined,
   PlusOutlined,
@@ -33,6 +34,7 @@ import { EmployeeFormDrawer } from "../components/EmployeeFormDrawer";
 import { EmploymentStatusTag } from "../components/EmploymentStatusTag";
 import { PageHeader } from "../components/PageHeader";
 import { useHasPermission } from "../features/auth/useAuth";
+import { exportEmployeesToExcel } from "../features/organization/employee-excel-export";
 import {
   useDepartmentsQuery,
   useMembersQuery,
@@ -40,6 +42,7 @@ import {
   usePositionsQuery,
 } from "../features/organization/useOrganization";
 import { useT } from "../i18n";
+import { apiClient } from "../services/api";
 
 interface OffboardFormValues {
   employmentStatus: "RESIGNED" | "TERMINATED";
@@ -69,6 +72,7 @@ export function EmployeeListPage() {
   const [formDrawerOpen, setFormDrawerOpen] = useState(false);
   const [editingEmployee, setEditingEmployee] =
     useState<EmployeeMemberItem | null>(null);
+  const [exporting, setExporting] = useState(false);
 
   const canCreate = useHasPermission(PERMISSIONS.MEMBER_CREATE);
   const canUpdate = useHasPermission(PERMISSIONS.MEMBER_UPDATE);
@@ -86,6 +90,41 @@ export function EmployeeListPage() {
   const deptsQuery = useDepartmentsQuery({ page: 1, pageSize: 100 });
   const positionsQuery = usePositionsQuery({ page: 1, pageSize: 100 });
   const offboardMutation = useOffboardMemberMutation();
+
+  const handleExportExcel = async () => {
+    setExporting(true);
+    try {
+      const all: EmployeeMemberItem[] = [];
+      let p = 1;
+      let totalPages = 1;
+      do {
+        const res = await apiClient.members.list({
+          page: p,
+          pageSize: 100,
+          search: search || undefined,
+          departmentId,
+          positionId,
+          employmentStatus,
+        });
+        all.push(...res.data);
+        totalPages = res.meta.totalPages;
+        p += 1;
+      } while (p <= totalPages && p <= 20);
+
+      if (all.length === 0) {
+        message.warning(bi("ไม่พบข้อมูลพนักงานสำหรับส่งออก", "No employees to export"));
+        return;
+      }
+      exportEmployeesToExcel(all);
+      message.success(
+        bi(`ส่งออกข้อมูลพนักงานเป็น Excel เรียบร้อยแล้ว (${all.length} คน)`, `Exported ${all.length} employees`)
+      );
+    } catch {
+      message.error(bi("ส่งออกไฟล์ Excel ไม่สำเร็จ", "Failed to export Excel"));
+    } finally {
+      setExporting(false);
+    }
+  };
 
   const openOffboardModal = (record: EmployeeMemberItem) => {
     setOffboarding(record);
@@ -236,18 +275,27 @@ export function EmployeeListPage() {
           "Directory of active and historical company employees"
         )}
         extra={
-          canCreate && (
+          <Space>
             <Button
-              type="primary"
-              icon={<PlusOutlined />}
-              onClick={() => {
-                setEditingEmployee(null);
-                setFormDrawerOpen(true);
-              }}
+              icon={<DownloadOutlined />}
+              loading={exporting}
+              onClick={() => void handleExportExcel()}
             >
-              {bi("เพิ่มพนักงาน", "Add Employee")}
+              {bi("ส่งออก Excel", "Export Excel")}
             </Button>
-          )
+            {canCreate && (
+              <Button
+                type="primary"
+                icon={<PlusOutlined />}
+                onClick={() => {
+                  setEditingEmployee(null);
+                  setFormDrawerOpen(true);
+                }}
+              >
+                {bi("เพิ่มพนักงาน", "Add Employee")}
+              </Button>
+            )}
+          </Space>
         }
       />
 

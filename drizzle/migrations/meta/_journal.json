@@ -22,6 +22,20 @@
       "when": 1797348958177,
       "tag": "0002_cuddly_mac_gargan",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1797430146977,
+      "tag": "0003_old_titania",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797433864790,
+      "tag": "0004_equal_diamondback",
+      "breakpoints": true
     }
   ]
 }

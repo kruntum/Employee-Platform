@@ -51,8 +51,8 @@ const { RangePicker } = DatePicker;
 
 export function ExportJobsPage() {
   const { lang, t, bi } = useT();
-  const canCreate = useHasPermission(PERMISSIONS.ERROR_RECORD_CREATE);
-  const canManage = useHasPermission(PERMISSIONS.ERROR_RECORD_MANAGE);
+  const canManageErrorOptions = useHasPermission(PERMISSIONS.ERROR_RECORD_MANAGE);
+  const canManageExportJobs = useHasPermission(PERMISSIONS.EXPORT_JOB_MANAGE);
   const canImport = useHasPermission(PERMISSIONS.EXPORT_JOB_IMPORT);
   const completenessOptions = getCompletenessOptions(lang);
 
@@ -182,7 +182,7 @@ export function ExportJobsPage() {
               onClick={() => setViewingJob(record)}
             />
           </Tooltip>
-          {canManage && (
+          {canManageExportJobs && (
             <Tooltip title={t("common.edit")}>
               <Button
                 type="text"
@@ -203,7 +203,7 @@ export function ExportJobsPage() {
         subtitle={t("err.jobs.subtitle")}
         extra={
           <Space>
-            {canManage && (
+            {canManageErrorOptions && (
               <Button
                 icon={<TagsOutlined />}
                 onClick={() => setLookupModalOpen(true)}
@@ -219,7 +219,7 @@ export function ExportJobsPage() {
                 {t("err.jobs.importExcel")}
               </Button>
             )}
-            {canCreate && (
+            {canManageExportJobs && (
               <Button
                 type="primary"
                 icon={<PlusOutlined />}

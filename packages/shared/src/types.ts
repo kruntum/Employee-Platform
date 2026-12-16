@@ -637,3 +637,326 @@ export interface AttendanceValidationEventItem {
   createdAt: string;
 }
 
+// =============================================================================
+// Phase 6: Leave Management Module Types
+// =============================================================================
+
+export type LeaveRequestStatus = "PENDING" | "APPROVED" | "REJECTED" | "CANCELLED";
+export type BlackoutEnforcementMode = "WARN" | "BLOCK";
+
+export interface CompanyHolidayItem {
+  id: string;
+  holidayDate: string;
+  nameTh: string;
+  nameEn: string;
+  year: number;
+  isActive: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface LeaveTypeItem {
+  id: string;
+  code: string;
+  nameTh: string;
+  nameEn: string;
+  description: string | null;
+  isActive: boolean;
+  isPaid: boolean;
+  deductsBalance: boolean;
+  allowFullDay: boolean;
+  allowHalfDay: boolean;
+  allowHourly: boolean;
+  minNoticeDays: number;
+  allowAdvanceLeave: boolean;
+  maxAdvanceDays: number | null;
+  allowRetroactive: boolean;
+  maxRetroactiveDays: number | null;
+  requiresAttachment: boolean;
+  attachmentRequiredAfterDays: number | null;
+  requiresHandoverPerson: boolean;
+  maxCarryOverDays: number | null;
+  colorTag: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface LeaveBalanceItem {
+  id: string;
+  userId: string;
+  employee: {
+    userId: string;
+    name: string;
+    username: string | null;
+    employeeCode: string | null;
+    departmentId: string | null;
+    departmentName: string | null;
+  };
+  leaveType: {
+    id: string;
+    code: string;
+    nameTh: string;
+    nameEn: string;
+    colorTag: string;
+    deductsBalance: boolean;
+  };
+  year: number;
+  entitledDays: number;
+  pendingDays: number;
+  usedDays: number;
+  remainingDays: number;
+  entitledMinutes: number;
+  pendingMinutes: number;
+  usedMinutes: number;
+  remainingMinutes: number;
+  updatedAt: string;
+}
+
+export interface LeaveBalanceAdjustmentItem {
+  id: string;
+  balanceId: string;
+  userId: string;
+  leaveTypeId: string;
+  year: number;
+  deltaDays: number;
+  deltaMinutes: number;
+  reason: string;
+  actorName: string | null;
+  createdAt: string;
+}
+
+export interface LeaveBlackoutPeriodItem {
+  id: string;
+  name: string;
+  startDate: string;
+  endDate: string;
+  departmentId: string | null;
+  departmentName: string | null;
+  restrictedLeaveTypeIds: string[];
+  enforcementMode: BlackoutEnforcementMode;
+  isActive: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface LeaveAttachmentItem {
+  id: string;
+  leaveRequestId: string;
+  storageObjectId: string;
+  originalFileName: string;
+  mimeType: string;
+  byteSize: number;
+  createdAt: string;
+}
+
+export interface ApprovalActionItem {
+  id: string;
+  requestType: string;
+  requestId: string;
+  stepOrder: number;
+  approverId: string | null;
+  approverName: string | null;
+  decision: string;
+  comment: string | null;
+  actedAt: string;
+}
+
+export interface LeaveRequestItem {
+  id: string;
+  userId: string;
+  employee: {
+    userId: string;
+    name: string;
+    username: string | null;
+    employeeCode: string | null;
+    departmentId: string | null;
+    departmentName: string | null;
+  };
+  leaveType: {
+    id: string;
+    code: string;
+    nameTh: string;
+    nameEn: string;
+    colorTag: string;
+    isPaid: boolean;
+    deductsBalance: boolean;
+  };
+  year: number;
+  durationType: "FULL_DAY" | "HALF_DAY" | "HOURLY";
+  startDate: string;
+  endDate: string;
+  halfDayPeriod: "MORNING" | "AFTERNOON" | null;
+  startTime: string | null;
+  endTime: string | null;
+  totalDays: number;
+  totalMinutes: number;
+  reason: string;
+  handoverEmployee: {
+    userId: string;
+    name: string;
+    employeeCode: string | null;
+  } | null;
+  handoverNotes: string | null;
+  blackoutAcknowledged: boolean;
+  status: LeaveRequestStatus;
+  decidedByName: string | null;
+  decidedAt: string | null;
+  decisionComment: string | null;
+  cancelledAt: string | null;
+  attachments: LeaveAttachmentItem[];
+  approvalHistory: ApprovalActionItem[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface LeaveDurationPreviewResult {
+  totalDays: number;
+  totalMinutes: number;
+  workdaysCount: number;
+  excludedDaysCount: number;
+  breakdown: Array<{
+    date: string;
+    dayType: "WEEKDAY" | "SATURDAY" | "SUNDAY";
+    counted: boolean;
+    days: number;
+    minutes: number;
+    excludedReason: "SUNDAY" | "HOLIDAY" | null;
+    holidayName?: string | null;
+  }>;
+  blackoutWarnings: Array<{
+    id: string;
+    name: string;
+    startDate: string;
+    endDate: string;
+    enforcementMode: BlackoutEnforcementMode;
+  }>;
+  attachmentRequired: boolean;
+  handoverRequired: boolean;
+  balanceImpact: {
+    deductsBalance: boolean;
+    currentRemainingDays: number | null;
+    projectedRemainingDays: number | null;
+    sufficient: boolean;
+  };
+}
+
+export interface ApprovedLeaveDayOverlay {
+  date: string;
+  requestId: string;
+  leaveTypeCode: string;
+  leaveTypeNameTh: string;
+  leaveTypeNameEn: string;
+  colorTag: string;
+  durationType: "FULL_DAY" | "HALF_DAY" | "HOURLY";
+  halfDayPeriod: "MORNING" | "AFTERNOON" | null;
+  totalDays: number;
+}
+
+export interface LeaveReportEmployeeRow {
+  userId: string;
+  employeeCode: string | null;
+  name: string;
+  username: string | null;
+  departmentId: string | null;
+  departmentName: string | null;
+  sickDays: number;
+  personalDays: number;
+  annualDays: number;
+  otherPaidDays: number;
+  paidLeaveDays: number;
+  unpaidLeaveDays: number;
+  unpaidLeaveMinutes: number;
+  totalApprovedDays: number;
+  pendingCount: number;
+  pendingDays: number;
+}
+
+export interface LeaveReportTransactionRow {
+  id: string;
+  userId: string;
+  employeeCode: string | null;
+  employeeName: string;
+  departmentName: string | null;
+  leaveTypeCode: string;
+  leaveTypeNameTh: string;
+  leaveTypeNameEn: string;
+  isPaid: boolean;
+  durationType: "FULL_DAY" | "HALF_DAY" | "HOURLY";
+  startDate: string;
+  endDate: string;
+  totalDays: number;
+  proratedDays: number;
+  proratedMinutes: number;
+  isProrated: boolean;
+  status: LeaveRequestStatus;
+  reason: string;
+  handoverName: string | null;
+  decidedByName: string | null;
+  decidedAt: string | null;
+  attachmentCount: number;
+}
+
+export interface LeaveReportSummaryData {
+  period: {
+    from: string;
+    to: string;
+    year: number;
+  };
+  kpis: {
+    totalApprovedDays: number;
+    paidLeaveDays: number;
+    unpaidLeaveDays: number;
+    unpaidLeaveMinutes: number;
+    pendingRequestsCount: number;
+    pendingDaysCount: number;
+    employeesWithLeave: number;
+  };
+  byDepartment: Array<{
+    departmentName: string;
+    paidLeaveDays: number;
+    unpaidLeaveDays: number;
+    totalApprovedDays: number;
+    pendingCount: number;
+  }>;
+  byLeaveType: Array<{
+    code: string;
+    nameTh: string;
+    nameEn: string;
+    colorTag: string;
+    isPaid: boolean;
+    totalDays: number;
+    requestCount: number;
+  }>;
+  employees: LeaveReportEmployeeRow[];
+  transactions: LeaveReportTransactionRow[];
+  balances: LeaveBalanceItem[];
+}
+
+export interface PayrollMasterRow {
+  userId: string;
+  employeeCode: string | null;
+  name: string;
+  departmentName: string | null;
+  workedDays: number;
+  completedDays: number;
+  missingCheckoutDays: number;
+  lateCount: number;
+  totalLateMinutes: number;
+  totalEarlyLeaveMinutes: number;
+  regularHours: number;
+  otMinutes: number;
+  otHours: number;
+  sickDays: number;
+  personalDays: number;
+  annualDays: number;
+  paidLeaveDays: number;
+  unpaidLeaveDays: number;
+  unpaidLeaveMinutes: number;
+  pendingLeaveCount: number;
+  pendingLeaveDays: number;
+  nongKhaiDays: number;
+  nakhonPhanomDays: number;
+  laemChabangDays: number;
+  otherSiteDays: number;
+}
+

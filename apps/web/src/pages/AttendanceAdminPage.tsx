@@ -15,6 +15,7 @@ import {
   getPayrollCycleRange,
   getWorkDateDayType,
   minutesToHoursDecimal,
+  type ApprovedLeaveDayOverlay,
   type AttendanceRecordItem,
 } from "@employee-platform/shared";
 import { useQuery } from "@tanstack/react-query";
@@ -32,6 +33,7 @@ import {
   Tag,
   Tooltip,
   Typography,
+  theme,
 } from "antd";
 import type { ColumnsType } from "antd/es/table";
 import dayjs from "dayjs";
@@ -48,6 +50,7 @@ import {
   useAdminAttendanceRecordsQuery,
   useCompanySitesQuery,
 } from "../features/attendance/useAttendance";
+import { useApprovedLeaveOverlayQuery } from "../features/leave/useLeave";
 import { useT } from "../i18n";
 import { apiClient as api } from "../services/api";
 
@@ -58,6 +61,7 @@ interface IndividualDayRow {
   workDate: string;
   dayType: "WEEKDAY" | "SATURDAY" | "SUNDAY";
   record: AttendanceRecordItem | null;
+  approvedLeave: ApprovedLeaveDayOverlay | null;
   lateMinutes: number;
   earlyLeaveMinutes: number;
   regularMinutes: number;
@@ -75,6 +79,7 @@ function getDowLabel(workDate: string, lang: "th" | "en"): string {
 }
 
 export function AttendanceAdminPage() {
+  const { token } = theme.useToken();
   const { message } = App.useApp();
   const { t, bi, lang } = useT();
   const navigate = useNavigate();
@@ -150,19 +155,33 @@ export function AttendanceAdminPage() {
       activeTab === "individual" && Boolean(effectiveUserId)
     );
 
+  const { data: approvedLeaveOverlay } = useApprovedLeaveOverlayQuery(
+    {
+      userId: effectiveUserId,
+      from: payrollCycle.from,
+      to: payrollCycle.to,
+    },
+    activeTab === "individual" && Boolean(effectiveUserId)
+  );
+
   const individualRows = useMemo<IndividualDayRow[]>(() => {
     const byDate = new Map(
       (individualRes?.data ?? []).map((r) => [r.workDate, r])
     );
+    const leaveByDate = new Map(
+      (approvedLeaveOverlay ?? []).map((lv) => [lv.date, lv])
+    );
     return enumerateDatesInRange(payrollCycle.from, payrollCycle.to).map(
       (workDate) => {
         const rec = byDate.get(workDate) ?? null;
+        const approvedLeave = leaveByDate.get(workDate) ?? null;
         const dayType = getWorkDateDayType(workDate);
         if (!rec) {
           return {
             workDate,
             dayType,
             record: null,
+            approvedLeave,
             lateMinutes: 0,
             earlyLeaveMinutes: 0,
             regularMinutes: 0,
@@ -178,6 +197,7 @@ export function AttendanceAdminPage() {
           workDate,
           dayType: m.dayType,
           record: rec,
+          approvedLeave,
           lateMinutes: m.lateMinutes,
           earlyLeaveMinutes: m.earlyLeaveMinutes,
           regularMinutes: m.regularMinutes,
@@ -185,7 +205,12 @@ export function AttendanceAdminPage() {
         };
       }
     );
-  }, [individualRes?.data, payrollCycle.from, payrollCycle.to]);
+  }, [
+    individualRes?.data,
+    approvedLeaveOverlay,
+    payrollCycle.from,
+    payrollCycle.to,
+  ]);
 
   const individualTotals = useMemo(() => {
     let workDays = 0;
@@ -206,7 +231,11 @@ export function AttendanceAdminPage() {
         }
         regularMinutes += row.regularMinutes;
         otMinutes += row.otMinutes;
-      } else if (row.dayType !== "SUNDAY" && row.workDate <= dayjs().format("YYYY-MM-DD")) {
+      } else if (
+        !row.approvedLeave &&
+        row.dayType !== "SUNDAY" &&
+        row.workDate <= dayjs().format("YYYY-MM-DD")
+      ) {
         missingWorkdays += 1;
       }
     }
@@ -561,17 +590,34 @@ export function AttendanceAdminPage() {
     {
       title: t("common.status"),
       key: "status",
-      width: 145,
+      width: 185,
       render: (_, row) => {
+        const leaveTag = row.approvedLeave ? (
+          <Tag color={row.approvedLeave.colorTag}>
+            {lang === "th"
+              ? row.approvedLeave.leaveTypeNameTh
+              : row.approvedLeave.leaveTypeNameEn}
+            {row.approvedLeave.durationType === "HALF_DAY"
+              ? bi(" (ครึ่งวัน)", " (Half)")
+              : row.approvedLeave.durationType === "HOURLY"
+                ? bi(" (ชม.)", " (Hr)")
+                : ""}
+          </Tag>
+        ) : null;
+
         if (row.record) {
           return (
-            <Tag color={row.record.status === "COMPLETED" ? "success" : "processing"}>
-              {row.record.status === "COMPLETED"
-                ? bi("ครบถ้วน", "Completed")
-                : bi("ยังไม่ออกงาน", "Checked in")}
-            </Tag>
+            <Space size={4}>
+              <Tag color={row.record.status === "COMPLETED" ? "success" : "processing"}>
+                {row.record.status === "COMPLETED"
+                  ? bi("ครบถ้วน", "Completed")
+                  : bi("ยังไม่ออกงาน", "Checked in")}
+              </Tag>
+              {leaveTag}
+            </Space>
           );
         }
+        if (leaveTag) return leaveTag;
         if (row.dayType === "SUNDAY") {
           return <Tag>{bi("วันหยุดอาทิตย์", "Sunday Off")}</Tag>;
         }
@@ -861,7 +907,11 @@ export function AttendanceAdminPage() {
             ).map(({ label, ev }) => (
               <div
                 key={label}
-                className="space-y-2 rounded-xl border border-slate-200 p-3 dark:border-slate-700"
+                className="space-y-2 rounded-xl border p-3"
+                style={{
+                  borderColor: token.colorBorderSecondary,
+                  backgroundColor: token.colorBgContainer,
+                }}
               >
                 <div className="font-semibold">{label}</div>
                 {!ev ? (
@@ -870,7 +920,10 @@ export function AttendanceAdminPage() {
                   </Text>
                 ) : (
                   <>
-                    <div className="overflow-hidden rounded-lg bg-slate-100 dark:bg-slate-900">
+                    <div
+                      className="overflow-hidden rounded-lg"
+                      style={{ backgroundColor: token.colorFillAlter }}
+                    >
                       <img
                         src={api.attendance.getEvidenceContentUrl(
                           ev.storageObjectId

@@ -2,13 +2,25 @@ import type {
   AdminAccountItem,
   ApiErrorResponse,
   ApiSuccessResponse,
+  ApprovedLeaveDayOverlay,
   AttendanceRecordItem,
   AttendanceSubmitResult,
   AttendanceTodayStatus,
   AttendanceValidationEventItem,
   AuditLogItem,
   AuthMeData,
+  CompanyHolidayItem,
   CompanySiteWithGeofences,
+  LeaveAttachmentItem,
+  LeaveBalanceAdjustmentItem,
+  LeaveBalanceItem,
+  LeaveBlackoutPeriodItem,
+  LeaveDurationPreviewResult,
+  LeaveRequestItem,
+  LeaveRequestStatus,
+  LeaveTypeItem,
+  LeaveReportSummaryData,
+  PayrollMasterRow,
   DashboardSummaryData,
   DataScope,
   DepartmentItem,
@@ -896,6 +908,266 @@ export function createApiClient(options: ApiClientOptions = {}) {
         ),
       getEvidenceContentUrl: (storageObjectId: string) =>
         `${baseUrl}/api/storage/objects/${encodeURIComponent(storageObjectId)}/content`,
+    },
+    leave: {
+      listTypes: (includeInactive = false) =>
+        request<LeaveTypeItem[]>(
+          `/api/leave/types${includeInactive ? "?includeInactive=true" : ""}`
+        ),
+      createType: (body: Record<string, unknown>) =>
+        request<LeaveTypeItem>("/api/leave/types", {
+          method: "POST",
+          body: JSON.stringify(body),
+        }),
+      updateType: (id: string, body: Record<string, unknown>) =>
+        request<LeaveTypeItem>(`/api/leave/types/${encodeURIComponent(id)}`, {
+          method: "PATCH",
+          body: JSON.stringify(body),
+        }),
+      listHolidays: (year?: number) =>
+        request<CompanyHolidayItem[]>(
+          `/api/leave/holidays${year ? `?year=${year}` : ""}`
+        ),
+      createHoliday: (body: {
+        holidayDate: string;
+        nameTh: string;
+        nameEn: string;
+        isActive?: boolean;
+      }) =>
+        request<CompanyHolidayItem>("/api/leave/holidays", {
+          method: "POST",
+          body: JSON.stringify(body),
+        }),
+      updateHoliday: (
+        id: string,
+        body: {
+          holidayDate?: string;
+          nameTh?: string;
+          nameEn?: string;
+          isActive?: boolean;
+        }
+      ) =>
+        request<CompanyHolidayItem>(
+          `/api/leave/holidays/${encodeURIComponent(id)}`,
+          {
+            method: "PATCH",
+            body: JSON.stringify(body),
+          }
+        ),
+      deleteHoliday: (id: string) =>
+        request<{ deleted: boolean }>(
+          `/api/leave/holidays/${encodeURIComponent(id)}`,
+          { method: "DELETE" }
+        ),
+      listBlackouts: () =>
+        request<LeaveBlackoutPeriodItem[]>("/api/leave/blackouts"),
+      createBlackout: (body: Record<string, unknown>) =>
+        request<LeaveBlackoutPeriodItem>("/api/leave/blackouts", {
+          method: "POST",
+          body: JSON.stringify(body),
+        }),
+      updateBlackout: (id: string, body: Record<string, unknown>) =>
+        request<LeaveBlackoutPeriodItem>(
+          `/api/leave/blackouts/${encodeURIComponent(id)}`,
+          {
+            method: "PATCH",
+            body: JSON.stringify(body),
+          }
+        ),
+      deleteBlackout: (id: string) =>
+        request<{ deleted: boolean }>(
+          `/api/leave/blackouts/${encodeURIComponent(id)}`,
+          { method: "DELETE" }
+        ),
+      listMyBalances: (year?: number) =>
+        request<LeaveBalanceItem[]>(
+          `/api/leave/balances/me${year ? `?year=${year}` : ""}`
+        ),
+      listBalances: (params?: {
+        year?: number;
+        departmentId?: string;
+        userId?: string;
+      }) => {
+        const qs = new URLSearchParams();
+        if (params?.year) qs.set("year", String(params.year));
+        if (params?.departmentId) qs.set("departmentId", params.departmentId);
+        if (params?.userId) qs.set("userId", params.userId);
+        const query = qs.toString();
+        return request<LeaveBalanceItem[]>(
+          `/api/leave/balances${query ? `?${query}` : ""}`
+        );
+      },
+      listBalanceAdjustments: (balanceId: string) =>
+        request<LeaveBalanceAdjustmentItem[]>(
+          `/api/leave/balances/${encodeURIComponent(balanceId)}/adjustments`
+        ),
+      allocateBalances: (body: {
+        year: number;
+        leaveTypeId: string;
+        entitledDays: number;
+        userIds?: string[];
+        reason: string;
+      }) =>
+        request<{ affectedCount: number }>("/api/leave/balances/allocate", {
+          method: "POST",
+          body: JSON.stringify(body),
+        }),
+      adjustBalance: (
+        balanceId: string,
+        body: { deltaDays: number; reason: string }
+      ) =>
+        request<LeaveBalanceItem>(
+          `/api/leave/balances/${encodeURIComponent(balanceId)}/adjust`,
+          {
+            method: "POST",
+            body: JSON.stringify(body),
+          }
+        ),
+      listColleagues: () =>
+        request<
+          Array<{
+            userId: string;
+            name: string;
+            employeeCode: string | null;
+            departmentName: string | null;
+          }>
+        >("/api/leave/colleagues"),
+      previewDuration: (body: {
+        leaveTypeId: string;
+        durationType: "FULL_DAY" | "HALF_DAY" | "HOURLY";
+        startDate: string;
+        endDate: string;
+        halfDayPeriod?: "MORNING" | "AFTERNOON" | null;
+        startTime?: string | null;
+        endTime?: string | null;
+      }) =>
+        request<LeaveDurationPreviewResult>(
+          "/api/leave/requests/preview-duration",
+          {
+            method: "POST",
+            body: JSON.stringify(body),
+          }
+        ),
+      listRequests: (params?: {
+        page?: number;
+        pageSize?: number;
+        status?: LeaveRequestStatus;
+        userId?: string;
+        departmentId?: string;
+        leaveTypeId?: string;
+        from?: string;
+        to?: string;
+        scope?: "own" | "team" | "all";
+      }) => {
+        const qs = new URLSearchParams();
+        if (params?.page) qs.set("page", String(params.page));
+        if (params?.pageSize) qs.set("pageSize", String(params.pageSize));
+        if (params?.status) qs.set("status", params.status);
+        if (params?.userId) qs.set("userId", params.userId);
+        if (params?.departmentId) qs.set("departmentId", params.departmentId);
+        if (params?.leaveTypeId) qs.set("leaveTypeId", params.leaveTypeId);
+        if (params?.from) qs.set("from", params.from);
+        if (params?.to) qs.set("to", params.to);
+        if (params?.scope) qs.set("scope", params.scope);
+        const query = qs.toString();
+        return requestPaginated<LeaveRequestItem>(
+          `/api/leave/requests${query ? `?${query}` : ""}`
+        );
+      },
+      getRequest: (id: string) =>
+        request<LeaveRequestItem>(`/api/leave/requests/${encodeURIComponent(id)}`),
+      createRequest: (body: {
+        leaveTypeId: string;
+        durationType: "FULL_DAY" | "HALF_DAY" | "HOURLY";
+        startDate: string;
+        endDate: string;
+        halfDayPeriod?: "MORNING" | "AFTERNOON" | null;
+        startTime?: string | null;
+        endTime?: string | null;
+        reason: string;
+        handoverUserId?: string | null;
+        handoverNotes?: string | null;
+        blackoutAcknowledged?: boolean;
+      }) =>
+        request<LeaveRequestItem>("/api/leave/requests", {
+          method: "POST",
+          body: JSON.stringify(body),
+        }),
+      cancelRequest: (id: string, comment?: string) =>
+        request<LeaveRequestItem>(
+          `/api/leave/requests/${encodeURIComponent(id)}/cancel`,
+          {
+            method: "POST",
+            body: JSON.stringify({ comment: comment ?? null }),
+          }
+        ),
+      approveRequest: (id: string, comment?: string) =>
+        request<LeaveRequestItem>(
+          `/api/leave/requests/${encodeURIComponent(id)}/approve`,
+          {
+            method: "POST",
+            body: JSON.stringify({ comment: comment ?? null }),
+          }
+        ),
+      rejectRequest: (id: string, comment: string) =>
+        request<LeaveRequestItem>(
+          `/api/leave/requests/${encodeURIComponent(id)}/reject`,
+          {
+            method: "POST",
+            body: JSON.stringify({ comment }),
+          }
+        ),
+      uploadAttachment: (requestId: string, file: File) => {
+        const fd = new FormData();
+        fd.append("file", file);
+        return request<LeaveAttachmentItem>(
+          `/api/leave/requests/${encodeURIComponent(requestId)}/attachments`,
+          {
+            method: "POST",
+            body: fd,
+          }
+        );
+      },
+      getAttachmentUrl: (attachmentId: string) =>
+        `${baseUrl}/api/leave/attachments/${encodeURIComponent(attachmentId)}`,
+      getApprovedOverlay: (params: {
+        userId: string;
+        from: string;
+        to: string;
+      }) => {
+        const qs = new URLSearchParams({
+          userId: params.userId,
+          from: params.from,
+          to: params.to,
+        });
+        return request<ApprovedLeaveDayOverlay[]>(
+          `/api/leave/approved-overlay?${qs.toString()}`
+        );
+      },
+      getReportSummary: (params: {
+        from: string;
+        to: string;
+        year?: number;
+        departmentId?: string;
+      }) => {
+        const qs = new URLSearchParams({ from: params.from, to: params.to });
+        if (params.year) qs.set("year", String(params.year));
+        if (params.departmentId) qs.set("departmentId", params.departmentId);
+        return request<LeaveReportSummaryData>(
+          `/api/leave/reports/summary?${qs.toString()}`
+        );
+      },
+      getPayrollMaster: (params: {
+        from: string;
+        to: string;
+        departmentId?: string;
+      }) => {
+        const qs = new URLSearchParams({ from: params.from, to: params.to });
+        if (params.departmentId) qs.set("departmentId", params.departmentId);
+        return request<PayrollMasterRow[]>(
+          `/api/leave/reports/payroll-master?${qs.toString()}`
+        );
+      },
     },
   };
 }

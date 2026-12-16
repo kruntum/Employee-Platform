@@ -197,8 +197,9 @@ export const th = {
   "err.import.importAnother": "นำเข้าไฟล์อื่น",
 
   // Smart Attendance & Mobile PWA
+  "nav.timeLeave": "เวลาทำงานและการลา",
   "nav.attendance": "ลงเวลาทำงาน",
-  "nav.attendanceMobile": "ลงเวลา (มือถือ)",
+  "nav.attendanceMobile": "ลงเวลา / ยื่นลา (มือถือ)",
   "nav.attendanceAdmin": "ประวัติลงเวลาพนักงาน",
   "nav.attendanceSites": "สาขาและพื้นที่ลงเวลา (Geofence)",
   "att.mobile.tabAttend": "ลงเวลา",
@@ -234,6 +235,23 @@ export const th = {
   "att.admin.subtitle": "ตรวจสอบเวลาเข้า-ออก สาขาที่ตรวจพบอัตโนมัติ ความแม่นยำ GPS และรูปภาพหลักฐาน",
   "att.sites.title": "สาขาบริษัทและพื้นที่ลงเวลา (Geofence)",
   "att.sites.subtitle": "จัดการพิกัด Lat/Lng และรัศมีพื้นที่สำนักงานทั้ง 3 สาขาสำหรับจับคู่ลงเวลาอัตโนมัติ",
+
+  // Phase 6: Leave Management
+  "nav.leaveManage": "การลางานและอนุมัติใบลา",
+  "att.mobile.tabLeave": "ลางาน",
+  "leave.title": "ระบบจัดการการลางาน (Leave Management)",
+  "leave.subtitle": "อนุมัติใบลา ตรวจสอบตารางทีม จัดสรรโควตาวันลาประจำปี และตั้งค่าวันหยุดบริษัท",
+  "leave.myTitle": "การลางานของฉัน",
+  "leave.requestBtn": "ยื่นใบลา",
+  "leave.status.PENDING": "รออนุมัติ",
+  "leave.status.APPROVED": "อนุมัติแล้ว",
+  "leave.status.REJECTED": "ไม่อนุมัติ",
+  "leave.status.CANCELLED": "ยกเลิกแล้ว",
+  "leave.duration.FULL_DAY": "เต็มวัน",
+  "leave.duration.HALF_DAY": "ครึ่งวัน",
+  "leave.duration.HOURLY": "รายชั่วโมง",
+  "leave.period.MORNING": "ครึ่งเช้า (08:30–12:00)",
+  "leave.period.AFTERNOON": "ครึ่งบ่าย (13:30–17:30)",
 } as const;
 
 export type TranslationKey = keyof typeof th;

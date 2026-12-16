@@ -1,5 +1,6 @@
 import {
   DisconnectOutlined,
+  DownloadOutlined,
   EditOutlined,
   PlusOutlined,
   SafetyCertificateOutlined,
@@ -33,7 +34,9 @@ import {
   useRevokeAccountSessionsMutation,
   useUpdateAccountMutation,
 } from "../features/auth/useAuth";
+import { exportAccountsToExcel } from "../features/organization/employee-excel-export";
 import { useT } from "../i18n";
+import { apiClient } from "../services/api";
 
 interface CreateFormValues {
   username: string;
@@ -64,6 +67,7 @@ export function AccountManagementPage() {
   const [accessTarget, setAccessTarget] = useState<AdminAccountItem | null>(
     null
   );
+  const [exporting, setExporting] = useState(false);
 
   const [createForm] = Form.useForm<CreateFormValues>();
   const [editForm] = Form.useForm<EditFormValues>();
@@ -81,6 +85,38 @@ export function AccountManagementPage() {
   const createMutation = useCreateAccountMutation();
   const updateMutation = useUpdateAccountMutation();
   const revokeMutation = useRevokeAccountSessionsMutation();
+
+  const handleExportExcel = async () => {
+    setExporting(true);
+    try {
+      const all: AdminAccountItem[] = [];
+      let p = 1;
+      let totalPages = 1;
+      do {
+        const res = await apiClient.adminAccounts.list({
+          page: p,
+          pageSize: 100,
+          search: search || undefined,
+        });
+        all.push(...res.data);
+        totalPages = res.meta.totalPages;
+        p += 1;
+      } while (p <= totalPages && p <= 20);
+
+      if (all.length === 0) {
+        message.warning(bi("ไม่พบข้อมูลสำหรับส่งออก", "No accounts to export"));
+        return;
+      }
+      exportAccountsToExcel(all);
+      message.success(
+        bi(`ส่งออกไฟล์ Excel เรียบร้อยแล้ว (${all.length} รายการ)`, `Exported ${all.length} accounts`)
+      );
+    } catch {
+      message.error(bi("ส่งออกไฟล์ Excel ไม่สำเร็จ", "Failed to export Excel"));
+    } finally {
+      setExporting(false);
+    }
+  };
 
   const handleCreate = async (values: CreateFormValues) => {
     try {
@@ -249,15 +285,24 @@ export function AccountManagementPage() {
           "Manage company login accounts, status, and active sessions"
         )}
         extra={
-          canCreate && (
+          <Space>
             <Button
-              type="primary"
-              icon={<PlusOutlined />}
-              onClick={() => setCreateOpen(true)}
+              icon={<DownloadOutlined />}
+              loading={exporting}
+              onClick={() => void handleExportExcel()}
             >
-              {bi("สร้างบัญชีผู้ใช้", "Provision Account")}
+              {bi("ส่งออก Excel", "Export Excel")}
             </Button>
-          )
+            {canCreate && (
+              <Button
+                type="primary"
+                icon={<PlusOutlined />}
+                onClick={() => setCreateOpen(true)}
+              >
+                {bi("สร้างบัญชีผู้ใช้", "Provision Account")}
+              </Button>
+            )}
+          </Space>
         }
       />
 
