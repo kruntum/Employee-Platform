@@ -11,6 +11,7 @@ import { useLocation, useNavigate } from "react-router";
 import { InAppBrowserBanner } from "../components/InAppBrowserBanner";
 import { LanguageSwitcher } from "../components/LanguageSwitcher";
 import { PwaInstallBanner } from "../components/PwaInstallBanner";
+import { ThemeSwitcher } from "../components/ThemeSwitcher";
 import { setPreferDesktopView } from "../features/attendance/device";
 import { useCurrentUserQuery } from "../features/auth/useAuth";
 import { useT } from "../i18n";
@@ -137,7 +138,8 @@ export function MobileShellLayout({ children }: MobileShellLayoutProps) {
           </div>
         </div>
 
-        <div className="flex shrink-0 items-center gap-1.5">
+        <div className="flex shrink-0 items-center gap-1">
+          <ThemeSwitcher />
           <LanguageSwitcher />
           <Button
             size="small"
