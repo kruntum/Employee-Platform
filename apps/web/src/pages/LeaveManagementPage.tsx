@@ -67,6 +67,7 @@ import {
   useRejectLeaveMutation,
   useUpdateLeaveTypeMutation,
 } from "../features/leave/useLeave";
+import { useMembersQuery } from "../features/organization/useOrganization";
 import { useT } from "../i18n";
 import { apiClient } from "../services/api";
 
@@ -113,6 +114,11 @@ export function LeaveManagementPage() {
   const { data: holidays, isLoading: holLoading } =
     useCompanyHolidaysQuery(year);
   const { data: blackouts, isLoading: blkLoading } = useLeaveBlackoutsQuery();
+  const { data: membersRes } = useMembersQuery({
+    page: 1,
+    pageSize: 200,
+    isActive: true,
+  });
 
   const approveMutation = useApproveLeaveMutation();
   const rejectMutation = useRejectLeaveMutation();
@@ -625,7 +631,7 @@ export function LeaveManagementPage() {
                     setAllocModalOpen(true);
                   }}
                 >
-                  {bi("จัดสรรโควตาประจำปี (Bulk)", "Bulk Allocate Quota")}
+                  {bi("จัดสรรโควตา (รายคน / ทุกคน)", "Allocate Quota (Individual / All)")}
                 </Button>
               )}
             </div>
@@ -807,25 +813,55 @@ export function LeaveManagementPage() {
         </div>
       </Modal>
 
-      {/* Bulk Allocate Quota Modal */}
+      {/* Allocate Quota Modal (Individual or Bulk) */}
       <Modal
         open={allocModalOpen}
         onCancel={() => setAllocModalOpen(false)}
         confirmLoading={allocateMutation.isPending}
-        title={bi("จัดสรรโควตาวันลาประจำปี (ทุกพนักงานที่ใช้งาน)", "Bulk Allocate Annual Leave Quota")}
+        title={bi("จัดสรรโควตาวันลาประจำปี (รายคน หรือ ทุกคน)", "Allocate Annual Leave Quota (Individual / All)")}
         onOk={async () => {
           const v = await allocForm.validateFields();
-          const res = await allocateMutation.mutateAsync(v);
+          const res = await allocateMutation.mutateAsync({
+            year: v.year,
+            leaveTypeId: v.leaveTypeId,
+            entitledDays: v.entitledDays,
+            reason: v.reason,
+            ...(Array.isArray(v.userIds) && v.userIds.length > 0
+              ? { userIds: v.userIds }
+              : {}),
+          });
           message.success(
             bi(
               `จัดสรรโควตาสำเร็จ (${res.affectedCount} คน)`,
-              `Allocated quota for ${res.affectedCount} employees`
+              `Allocated quota for ${res.affectedCount} employee(s)`
             )
           );
           setAllocModalOpen(false);
         }}
       >
         <Form form={allocForm} layout="vertical" className="pt-2">
+          <Form.Item
+            name="userIds"
+            label={bi(
+              "เลือกพนักงาน (เลือก 1 คนขึ้นไป หรือเว้นว่างเพื่อจัดสรรให้ทุกคน)",
+              "Target Employees (Select individual(s) or leave empty for all active)"
+            )}
+          >
+            <Select
+              mode="multiple"
+              allowClear
+              showSearch
+              optionFilterProp="label"
+              placeholder={bi(
+                "เว้นว่าง = จัดสรรให้พนักงานที่ใช้งานทุกคน",
+                "Leave empty = allocate to all active employees"
+              )}
+              options={(membersRes?.data ?? []).map((m) => ({
+                value: m.userId,
+                label: `${m.employeeCode} — ${m.firstName} ${m.lastName}${m.nickname ? ` (${m.nickname})` : ""}`,
+              }))}
+            />
+          </Form.Item>
           <Form.Item name="year" label={bi("ปี", "Year")} rules={[{ required: true }]}>
             <InputNumber min={2020} max={2100} style={{ width: "100%" }} />
           </Form.Item>
