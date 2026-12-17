@@ -136,15 +136,12 @@ docker compose -f compose.yaml -f compose.prod.yaml ps
 
 ```bash
 # 1. รัน Migration สร้างตารางทั้งหมด (0000 - 0006)
-docker compose -f compose.yaml -f compose.prod.yaml run --rm \
-  -v $(pwd)/drizzle:/app/drizzle \
-  -v $(pwd)/drizzle.config.ts:/app/drizzle.config.ts \
-  api bunx drizzle-kit migrate --config=drizzle.config.ts
+docker compose -f compose.yaml -f compose.prod.yaml exec api bun run dist/migrate.js
 
 # 2. โหลดข้อมูล Production Seed (พนักงาน, บัญชี, พิกัด 4 สาขา, สิทธิ์ RBAC, โควตาวันลา, export_jobs 8,005 รายการ)
 docker compose -f compose.yaml -f compose.prod.yaml run --rm \
-  -v $(pwd)/drizzle:/app/drizzle \
-  api bun run drizzle/seed/prod-seed.ts
+  -v $(pwd)/drizzle/seed/prod-snapshot.json:/app/drizzle/seed/prod-snapshot.json:ro \
+  api bun run dist/prod-seed.js
 ```
 
 > **ตรวจสอบหลัง Seed เสร็จ:** เมื่อเสร็จสิ้นแล้ว แนะนำให้ลบหรือย้ายไฟล์ `drizzle/seed/prod-snapshot.json` ไปเก็บในที่ปลอดภัยแยกต่างหาก (หรือตั้งสิทธิ์ `chmod 600 drizzle/seed/prod-snapshot.json`)

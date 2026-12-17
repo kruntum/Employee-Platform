@@ -28,6 +28,7 @@ COPY apps/api ./apps/api
 RUN bun build apps/api/src/index.ts --outdir apps/api/dist --target bun --sourcemap=external --external sharp \
   && bun build drizzle/migrate.ts --outfile apps/api/dist/migrate.js --target bun \
   && bun build drizzle/seed/index.ts --outfile apps/api/dist/seed.js --target bun \
+  && bun build drizzle/seed/prod-seed.ts --outfile apps/api/dist/prod-seed.js --target bun \
   && bun build drizzle/seed/bootstrap-admin.ts --outfile apps/api/dist/bootstrap-admin.js --target bun
 
 # ---- Production runtime (non-root, no source mount) ----
@@ -38,12 +39,11 @@ ENV NODE_ENV=production
 RUN apk add --no-cache wget libstdc++
 
 COPY --from=builder --chown=bun:bun /app/apps/api/dist ./dist
-COPY --from=builder --chown=bun:bun /app/node_modules/sharp ./node_modules/sharp
-COPY --from=builder --chown=bun:bun /app/node_modules/@img ./node_modules/@img
-COPY --from=builder --chown=bun:bun /app/node_modules/detect-libc ./node_modules/detect-libc
-COPY --from=builder --chown=bun:bun /app/node_modules/semver ./node_modules/semver
 COPY --from=builder --chown=bun:bun /app/drizzle/migrations ./drizzle/migrations
 COPY --from=builder --chown=bun:bun /app/package.json ./package.json
+
+# Install sharp runtime + Alpine musl native binaries cleanly in /app/node_modules
+RUN bun add --no-save sharp && chown -R bun:bun /app/node_modules /app/package.json
 
 USER bun
 EXPOSE 3000
