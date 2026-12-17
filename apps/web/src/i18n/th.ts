@@ -1,6 +1,6 @@
 export const th = {
   // Common
-  "common.appName": "Employee Platform",
+  "common.appName": "แพลทฟอร์มพนักงาน",
   "common.save": "บันทึก",
   "common.cancel": "ยกเลิก",
   "common.create": "สร้าง",

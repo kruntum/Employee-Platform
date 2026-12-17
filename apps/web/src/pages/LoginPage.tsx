@@ -44,6 +44,11 @@ export function LoginPage() {
 
       <Card className="w-full max-w-md shadow-sm">
         <div className="mb-6 text-center">
+          <img
+            src="/brand-logo.png"
+            alt={t("common.appName")}
+            className="mx-auto mb-3 h-14 w-auto object-contain"
+          />
           <Typography.Title level={3} className="!mb-1">
             {t("common.appName")}
           </Typography.Title>

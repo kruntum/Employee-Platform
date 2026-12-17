@@ -480,12 +480,19 @@ export function AppShellLayout({ children }: AppShellLayoutProps) {
           }}
         >
           <div
-            className={`flex ${brandHeightClass} items-center justify-center px-3`}
+            className={`flex ${brandHeightClass} items-center justify-center gap-2.5 px-3`}
             style={{ borderBottom: `1px solid ${token.colorBorderSecondary}` }}
           >
-            <Typography.Text strong className="truncate text-base">
-              {sidebarCollapsed ? "EP" : "Employee Platform"}
-            </Typography.Text>
+            <img
+              src="/brand-logo.png"
+              alt={t("common.appName")}
+              className="h-7 w-7 shrink-0 object-contain"
+            />
+            {!sidebarCollapsed && (
+              <Typography.Text strong className="truncate text-base">
+                {t("common.appName")}
+              </Typography.Text>
+            )}
           </div>
 
           <Menu
@@ -515,9 +522,16 @@ export function AppShellLayout({ children }: AppShellLayoutProps) {
           width={260}
           closable
           title={
-            <Typography.Text strong className="text-base">
-              Employee Platform
-            </Typography.Text>
+            <div className="flex items-center gap-2">
+              <img
+                src="/brand-logo.png"
+                alt={t("common.appName")}
+                className="h-6 w-6 shrink-0 object-contain"
+              />
+              <Typography.Text strong className="truncate text-base">
+                {t("common.appName")}
+              </Typography.Text>
+            </div>
           }
           styles={{
             body: {

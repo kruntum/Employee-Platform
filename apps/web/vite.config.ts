@@ -17,17 +17,24 @@ export default defineConfig({
     tailwindcss(),
     VitePWA({
       registerType: "autoUpdate",
-      includeAssets: ["apple-touch-icon.png", "pwa-192x192.png", "pwa-512x512.png"],
+      includeAssets: [
+        "favicon.png",
+        "favicon-32x32.png",
+        "brand-logo.png",
+        "apple-touch-icon.png",
+        "pwa-192x192.png",
+        "pwa-512x512.png",
+      ],
       manifest: {
-        name: "Employee Platform",
-        short_name: "Attendance",
-        description: "Employee Platform & Smart Attendance",
+        name: "แพลทฟอร์มพนักงาน (Employee Platform)",
+        short_name: "EP Asiathai",
+        description: "แพลทฟอร์มพนักงาน — ระบบลงเวลาและบริหารงานบุคคล Asiathai",
         start_url: "/m/attendance",
         scope: "/",
         display: "standalone",
         orientation: "portrait",
-        theme_color: "#1677ff",
-        background_color: "#f8fafc",
+        theme_color: "#1b5e91",
+        background_color: "#ffffff",
         icons: [
           {
             src: "pwa-192x192.png",

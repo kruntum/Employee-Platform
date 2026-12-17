@@ -42,6 +42,8 @@ export function AppProviders({ children }: AppProvidersProps) {
   useEffect(() => {
     dayjs.locale(language);
     document.documentElement.lang = language;
+    document.title =
+      language === "th" ? "แพลทฟอร์มพนักงาน" : "Employee Platform";
   }, [language]);
 
   useEffect(() => {
