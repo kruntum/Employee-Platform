@@ -81,9 +81,10 @@ NODE_ENV=production
 # โดเมนจริงที่เชื่อมผ่าน Cloudflare Tunnel
 APP_DOMAIN=hr.asiathaishippingservice.com
 
-# สำคัญมาก: เมื่ออยู่หลัง Cloudflare Tunnel ให้ตั้งเป็น :80
-# (Cloudflare จะจัดการ HTTPS ให้เอง ส่วน Caddy รอรับ HTTP บนพอร์ต 80 ภายในเครื่อง)
-# หากเซิร์ฟเวอร์มี Public IP และเปิด Port 80/443 ตรงให้ลบบรรทัดนี้ออกเพื่อให้ Caddy ขอ Let's Encrypt อัตโนมัติ
+# สำคัญมาก: เมื่ออยู่หลัง Cloudflare Tunnel ให้ตั้งเป็น :80 และผูกเฉพาะ localhost (127.0.0.1)
+# (Cloudflare จะจัดการ HTTPS ให้เอง ส่วน Caddy รอรับเฉพาะจาก cloudflared ในเครื่อง ป้องกันคนในวง LAN ยิงข้าม Cloudflare)
+# หากเซิร์ฟเวอร์มี Public IP และเปิด Port 80/443 ตรง ให้ตั้ง CADDY_BIND_HOST=0.0.0.0 และลบ CADDY_SITE_ADDRESS ออก
+CADDY_BIND_HOST=127.0.0.1
 CADDY_SITE_ADDRESS=:80
 CADDY_EMAIL=admin@asiathaishippingservice.com
 
@@ -162,6 +163,11 @@ docker compose -f compose.yaml -f compose.prod.yaml run --rm \
 4. ตรวจสอบการเชื่อมต่อ:
    - เปิดเบราว์เซอร์ไปที่ `https://hr.asiathaishippingservice.com/api/health`
    - ต้องได้ JSON ตอบกลับ `{"success":true,"data":{"status":"ok",...}}`
+5. **ตั้งค่าความปลอดภัยแนะนำใน Cloudflare Dashboard (ฟรี — ป้องกันบอทสุ่มรหัสผ่าน):**
+   - **WAF Geo-Block เฉพาะประเทศไทย:** ไปที่ **Security → WAF → Custom rules → Create rule**
+     - Field: `Country` | Operator: `does not equal` | Value: `Thailand` → Action: **`Block`**
+   - **Rate Limiting:** ไปที่ **Security → WAF → Rate limiting rules** ตั้งจำกัดการเรียก `/api/auth/sign-in/` (ควบคู่กับ Rate Limit ใน Backend ที่จำกัด 10 ครั้ง/นาทีต่อ IP จริง `CF-Connecting-IP`)
+   - **SSL/TLS Mode:** ตั้งเป็น `Full` หรือ `Flexible` (ตามการชี้ Tunnel ไป `http://localhost:80`) และเปิด **Always Use HTTPS**
 
 ---
 

@@ -62,12 +62,22 @@ export const auth = betterAuth({
     enabled: env.NODE_ENV !== "test",
     window: 60,
     max: 60,
+    customRules: {
+      "/sign-in/username": {
+        window: 60,
+        max: 10,
+      },
+      "/sign-in/email": {
+        window: 60,
+        max: 10,
+      },
+    },
   },
   advanced: {
     useSecureCookies: env.isProduction,
     cookiePrefix: "emp_platform",
     ipAddress: {
-      ipAddressHeaders: ["x-real-ip", "x-forwarded-for"],
+      ipAddressHeaders: ["cf-connecting-ip", "x-real-ip", "x-forwarded-for"],
     },
   },
   plugins: [

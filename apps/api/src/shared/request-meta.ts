@@ -8,8 +8,9 @@ export interface RequestMeta {
 export function extractRequestMeta(c: Context): RequestMeta {
   return {
     ipAddress:
-      c.req.header("x-real-ip") ??
-      c.req.header("x-forwarded-for")?.split(",")[0]?.trim() ??
+      c.req.header("cf-connecting-ip")?.trim() ||
+      c.req.header("x-real-ip")?.trim() ||
+      c.req.header("x-forwarded-for")?.split(",")[0]?.trim() ||
       undefined,
     userAgent: c.req.header("user-agent") ?? undefined,
   };
