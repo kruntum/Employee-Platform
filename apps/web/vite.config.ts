@@ -53,8 +53,9 @@ export default defineConfig({
       workbox: {
         // Cache static app shell assets ONLY; never cache private API or attendance evidence
         globPatterns: ["**/*.{js,css,html,ico,png,svg,woff2}"],
+        ignoreURLParametersMatching: [/^utm_/, /^fbclid$/, /^section$/],
         navigateFallback: "/index.html",
-        navigateFallbackDenylist: [/^\/api\//],
+        navigateFallbackDenylist: [/^\/api\//, /^\/manual\.html/],
         runtimeCaching: [],
       },
     }),

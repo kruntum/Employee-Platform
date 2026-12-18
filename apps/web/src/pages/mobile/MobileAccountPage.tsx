@@ -134,15 +134,15 @@ export function MobileAccountPage() {
           </div>
         </button>
 
-        <button
-          type="button"
-          onClick={() =>
-            window.open("/manual.html?section=staff", "_blank", "noopener,noreferrer")
-          }
-          className="flex w-full items-center justify-between rounded-xl border p-3.5 text-left transition-colors"
+        <a
+          href="/manual.html?section=staff"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="flex w-full items-center justify-between rounded-xl border p-3.5 text-left no-underline transition-colors"
           style={{
             backgroundColor: token.colorBgContainer,
             borderColor: token.colorBorderSecondary,
+            color: "inherit",
           }}
         >
           <div className="flex items-center gap-2.5">
@@ -159,7 +159,7 @@ export function MobileAccountPage() {
               </Text>
             </div>
           </div>
-        </button>
+        </a>
       </div>
 
       <Button
