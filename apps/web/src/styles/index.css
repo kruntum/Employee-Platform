@@ -74,3 +74,25 @@ body,
   margin-top: 12px !important;
   margin-bottom: 0 !important;
 }
+
+@media print {
+  html,
+  body,
+  #root {
+    height: auto !important;
+    overflow: visible !important;
+  }
+
+  .ant-layout,
+  .ant-layout-content,
+  main {
+    height: auto !important;
+    overflow: visible !important;
+  }
+
+  .ant-layout-sider,
+  .ant-layout-header,
+  .ep-no-print {
+    display: none !important;
+  }
+}

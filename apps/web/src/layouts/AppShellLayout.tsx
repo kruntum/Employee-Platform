@@ -631,7 +631,7 @@ export function AppShellLayout({ children }: AppShellLayoutProps) {
                 type="text"
                 icon={<QuestionCircleOutlined />}
                 aria-label="User Manual"
-                onClick={() => window.open("/manual.html", "_blank", "noopener,noreferrer")}
+                onClick={() => navigate("/manual")}
               />
             </Tooltip>
             <NotificationBell />

@@ -112,7 +112,7 @@ export function MobileShellLayout({ children }: MobileShellLayoutProps) {
     >
       {/* Compact Mobile Top Header */}
       <header
-        className="ep-safe-top flex shrink-0 items-center justify-between border-b px-4 pb-3"
+        className="ep-no-print ep-safe-top flex shrink-0 items-center justify-between border-b px-4 pb-3"
         style={{
           backgroundColor: token.colorBgContainer,
           borderColor: token.colorBorderSecondary,
@@ -164,16 +164,19 @@ export function MobileShellLayout({ children }: MobileShellLayoutProps) {
         {children}
       </main>
 
-      {/* Fixed 3-Tab Mobile Bottom Navigation */}
+      {/* Fixed 4-Tab Mobile Bottom Navigation */}
       <nav
-        className="ep-safe-bottom flex shrink-0 items-center border-t px-2 pt-1.5 pb-2"
+        className="ep-no-print ep-safe-bottom flex shrink-0 items-center border-t px-2 pt-1.5 pb-2"
         style={{
           backgroundColor: token.colorBgContainer,
           borderColor: token.colorBorderSecondary,
         }}
       >
         {navItems.map((item) => {
-          const isActive = location.pathname.startsWith(item.key);
+          const isActive =
+            location.pathname.startsWith(item.key) ||
+            (item.key === "/m/account" &&
+              location.pathname.startsWith("/m/manual"));
           return (
             <button
               key={item.key}

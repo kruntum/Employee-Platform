@@ -127,6 +127,11 @@ const LeaveManagementPage = lazy(() =>
     default: m.LeaveManagementPage,
   }))
 );
+const UserManualPage = lazy(() =>
+  import("../pages/UserManualPage").then((m) => ({
+    default: m.UserManualPage,
+  }))
+);
 
 function PageLoader() {
   return (
@@ -335,6 +340,10 @@ const router = createBrowserRouter([
         path: "/profile",
         element: <ProfileSessionsPage />,
       },
+      {
+        path: "/manual",
+        element: <UserManualPage defaultSection="all" />,
+      },
     ],
   },
   {
@@ -372,6 +381,10 @@ const router = createBrowserRouter([
       {
         path: "account",
         element: <MobileAccountPage />,
+      },
+      {
+        path: "manual",
+        element: <UserManualPage defaultSection="staff" isMobile />,
       },
     ],
   },
