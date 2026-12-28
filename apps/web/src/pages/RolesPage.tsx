@@ -42,7 +42,12 @@ import {
   useUpdateRoleMutation,
 } from "../features/rbac/useRbac";
 import { useT } from "../i18n";
-import { getModuleLabel, getPermissionText } from "../i18n/rbac-labels";
+import {
+  getModuleLabel,
+  getPermissionText,
+  getRoleText,
+  getScopeLabel,
+} from "../i18n/rbac-labels";
 
 interface RoleFormValues {
   code: string;
@@ -201,6 +206,19 @@ export function RolesPage() {
       title: bi("ชื่อบทบาท", "Role Name"),
       dataIndex: "name",
       key: "name",
+      render: (_: string, record: RoleItem) => {
+        const info = getRoleText(record.code, record.name, record.description, lang);
+        return (
+          <div>
+            <div className="font-medium">{info.name}</div>
+            {info.description && (
+              <Typography.Text type="secondary" className="block text-xs">
+                {info.description}
+              </Typography.Text>
+            )}
+          </div>
+        );
+      },
     },
     {
       title: bi("ประเภท", "Type"),
@@ -375,6 +393,23 @@ export function RolesPage() {
         }
       >
         <div className="space-y-5">
+          {matrixRole && (() => {
+            const roleInfo = getRoleText(
+              matrixRole.code,
+              matrixRole.name,
+              matrixRole.description,
+              lang
+            );
+            return roleInfo.description ? (
+              <Alert
+                type={isSuperAdminMatrix ? "info" : "success"}
+                showIcon
+                title={roleInfo.name}
+                description={roleInfo.description}
+              />
+            ) : null;
+          })()}
+
           {isSuperAdminMatrix && (
             <Alert
               type="info"
@@ -438,14 +473,14 @@ export function RolesPage() {
 
                       <Select<DataScope>
                         size="small"
-                        className="w-32"
+                        className="w-40"
                         disabled={!canManage || isSuperAdminMatrix || !checked}
                         value={currentScope}
                         onChange={(val) =>
                           updatePermissionScope(perm.key, val)
                         }
                         options={DATA_SCOPES.map((s) => ({
-                          label: `scope: ${s}`,
+                          label: `${bi("ขอบเขต", "Scope")}: ${getScopeLabel(s, lang)}`,
                           value: s,
                         }))}
                       />

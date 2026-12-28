@@ -11,11 +11,58 @@ const MODULE_LABELS: Record<string, { th: string; en: string }> = {
   },
   evaluation: { th: "การประเมินผล (Evaluation)", en: "Employee Evaluation" },
   attendance: { th: "การลงเวลา (Attendance)", en: "Attendance" },
+  leave: { th: "การลางาน (Leave Management)", en: "Leave Management" },
   field_tracker: {
     th: "การออกนอกพื้นที่ (Field Tracker)",
     en: "Field Tracker (Off-site Work)",
   },
   system: { th: "ระบบและความปลอดภัย (System)", en: "System & Audit" },
+};
+
+const ROLE_LABELS: Record<
+  string,
+  { nameTh: string; descTh: string; nameEn: string; descEn: string }
+> = {
+  SUPER_ADMIN: {
+    nameTh: "ผู้ดูแลระบบสูงสุด (Super Admin)",
+    descTh: "มีสิทธิ์เต็มทุกโมดูลและตั้งค่าระบบทั้งหมดโดยไม่มีข้อจำกัด",
+    nameEn: "Super Administrator",
+    descEn: "Full unrestricted access to all modules and system settings",
+  },
+  ADMIN: {
+    nameTh: "ผู้ดูแลระบบ (Admin)",
+    descTh: "จัดการบัญชีผู้ใช้ พนักงาน แผนก ตำแหน่ง บทบาท สิทธิ์ และดูประวัติการใช้งานระบบ",
+    nameEn: "Administrator",
+    descEn: "Manage employees, departments, positions, roles, and audit logs",
+  },
+  HR: {
+    nameTh: "ฝ่ายบุคคล (HR)",
+    descTh:
+      "จัดการข้อมูลพนักงาน ลงเวลาและ OT ทุกคน อนุมัติใบลา จัดสรรโควตา ตั้งค่าวันหยุด และดูแผนที่ออกนอกพื้นที่ทุกแผนก",
+    nameEn: "Human Resources",
+    descEn:
+      "Manage company-wide employees, attendance, leave quotas/policies, payroll exports, and field tracker",
+  },
+  MANAGER: {
+    nameTh: "หัวหน้าแผนก / ผู้จัดการฝ่าย (Manager)",
+    descTh:
+      "อนุมัติใบลาและดูแผนที่ออกนอกพื้นที่เฉพาะพนักงานในแผนกของตนเอง รวมถึงจัดการงานส่งออกและบันทึกความผิดพลาด",
+    nameEn: "Manager",
+    descEn:
+      "Department head: approve department leave, monitor department field routes, and manage operational error/export records",
+  },
+  STAFF: {
+    nameTh: "พนักงานทั่วไป (Staff)",
+    descTh: "ใช้งานข้อมูลของตนเองเท่านั้น: ลงเวลาเข้า-ออก ออกนอกพื้นที่ ยื่นใบลา และขอแก้ไขเวลา",
+    nameEn: "Staff",
+    descEn: "Standard employee self-service access (own attendance, field work, and leave)",
+  },
+};
+
+const SCOPE_LABELS: Record<string, { th: string; en: string }> = {
+  own: { th: "เฉพาะตนเอง", en: "Own" },
+  department: { th: "แผนก", en: "Department" },
+  all: { th: "ทั้งหมด", en: "All" },
 };
 
 const PERMISSION_LABELS: Record<
@@ -167,6 +214,72 @@ const PERMISSION_LABELS: Record<
     nameEn: "Attendance Check-out",
     descEn: "Record attendance check-out",
   },
+  "attendance.manage": {
+    nameTh: "จัดการข้อมูลลงเวลา สาขา และ OT ทั้งหมด",
+    descTh: "ดูประวัติลงเวลาและรูปหลักฐานทุกคน ตรวจ/ปรับแก้ OT ตั้งค่าสาขา/พิกัด Geofence และ Export รายงาน",
+    nameEn: "Manage Attendance & Sites",
+    descEn: "View all attendance records and evidence, review OT, manage company sites/geofences, and export reports",
+  },
+  "attendance.correction.create": {
+    nameTh: "ยื่นคำขอแก้ไขเวลา (ลืมสแกน)",
+    descTh: "ส่งคำขอลืมสแกนเข้า-ออกหรือขอแก้ไขเวลาของตนเองให้ฝ่ายบุคคลอนุมัติ",
+    nameEn: "Submit Attendance Correction",
+    descEn: "Submit own missing check-in/out or time correction requests",
+  },
+  "attendance.correction.approve": {
+    nameTh: "อนุมัติคำขอแก้ไขเวลา",
+    descTh: "ตรวจสอบและอนุมัติหรือปฏิเสธคำขอแก้ไขเวลาลงเวลาของพนักงาน",
+    nameEn: "Approve Attendance Corrections",
+    descEn: "Review and approve or reject employee attendance correction requests",
+  },
+  "leave.view.own": {
+    nameTh: "ดูใบลาและวันลาคงเหลือของตนเอง",
+    descTh: "ดูประวัติการยื่นใบลาและยอดวันลาคงเหลือของตนเอง",
+    nameEn: "View Own Leave",
+    descEn: "View own leave requests and remaining leave balances",
+  },
+  "leave.view.department": {
+    nameTh: "ดูใบลาของพนักงานในแผนก",
+    descTh: "ดูรายการใบลา ตารางทีมลา และวันลาคงเหลือของพนักงานในแผนกของตนเอง",
+    nameEn: "View Department Leave",
+    descEn: "View leave requests, team schedule, and balances for employees in own department",
+  },
+  "leave.view.all": {
+    nameTh: "ดูใบลาและรายงานวันลาทุกแผนก",
+    descTh: "ดูรายการใบลา โควตา รายงานวันลา และ Payroll Master ของพนักงานทั้งหมดในบริษัท",
+    nameEn: "View All Leave",
+    descEn: "View leave requests, balances, leave reports, and Payroll Master across all departments",
+  },
+  "leave.create": {
+    nameTh: "ยื่นใบลา",
+    descTh: "สร้างคำขอลาหยุดงานและแนบเอกสารประกอบ (เช่น ใบรับรองแพทย์)",
+    nameEn: "Create Leave Request",
+    descEn: "Submit own leave requests and upload supporting attachments",
+  },
+  "leave.cancel.own": {
+    nameTh: "ยกเลิกใบลาของตนเอง",
+    descTh: "ยกเลิกคำขอลาของตนเองที่ยังรออนุมัติหรือยังไม่ถึงวันเริ่มลา",
+    nameEn: "Cancel Own Leave",
+    descEn: "Cancel own eligible pending or upcoming approved leave requests",
+  },
+  "leave.approve": {
+    nameTh: "อนุมัติ / ปฏิเสธใบลา",
+    descTh: "พิจารณาอนุมัติหรือปฏิเสธใบลาของพนักงานตามขอบเขตสิทธิ์ (แผนก หรือ ทั้งหมด)",
+    nameEn: "Approve / Reject Leave",
+    descEn: "Approve, reject, or cancel employee leave requests within scope",
+  },
+  "leave.policy.manage": {
+    nameTh: "ตั้งค่าประเภทการลา วันหยุด และช่วงห้ามลา",
+    descTh: "จัดการกติกาประเภทการลา วันหยุดประจำปีของบริษัท และช่วงห้ามลา (Blackout)",
+    nameEn: "Manage Leave Policies",
+    descEn: "Manage leave types, company holidays, and blackout periods",
+  },
+  "leave.balance.manage": {
+    nameTh: "จัดสรรและปรับยอดโควตาวันลา",
+    descTh: "จัดสรรโควตาวันลาประจำปีให้พนักงานและปรับปรุงยอดวันลาคงเหลือรายบุคคล",
+    nameEn: "Manage Leave Balances",
+    descEn: "Allocate annual leave quotas and manually adjust employee balances",
+  },
   "field_tracker.use": {
     nameTh: "บันทึกการออกนอกพื้นที่",
     descTh: "เริ่มงาน แวะจุดเช็กอิน และจบงานนอกสถานที่พร้อมรูปถ่ายและ GPS",
@@ -230,4 +343,25 @@ export function getPermissionText(
   return lang === "th"
     ? { name: entry.nameTh, description: entry.descTh }
     : { name: entry.nameEn, description: entry.descEn };
+}
+
+export function getRoleText(
+  code: string,
+  fallbackName: string,
+  fallbackDesc: string | null,
+  lang: AppLanguage
+): { name: string; description: string } {
+  const entry = ROLE_LABELS[code];
+  if (!entry) {
+    return { name: fallbackName, description: fallbackDesc ?? "" };
+  }
+  return lang === "th"
+    ? { name: entry.nameTh, description: entry.descTh }
+    : { name: entry.nameEn, description: entry.descEn };
+}
+
+export function getScopeLabel(scope: string, lang: AppLanguage): string {
+  const entry = SCOPE_LABELS[scope];
+  if (!entry) return scope;
+  return lang === "th" ? entry.th : entry.en;
 }

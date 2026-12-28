@@ -8,7 +8,11 @@ import { DataTableCard } from "../components/DataTableCard";
 import { PageHeader } from "../components/PageHeader";
 import { usePermissionsQuery } from "../features/rbac/useRbac";
 import { useT } from "../i18n";
-import { getModuleLabel, getPermissionText } from "../i18n/rbac-labels";
+import {
+  getModuleLabel,
+  getPermissionText,
+  getScopeLabel,
+} from "../i18n/rbac-labels";
 
 const SCOPE_COLORS: Record<DataScope, string> = {
   own: "cyan",
@@ -77,7 +81,7 @@ export function PermissionsPage() {
       key: "defaultScope",
       width: 130,
       render: (scope: DataScope) => (
-        <Tag color={SCOPE_COLORS[scope]}>{scope}</Tag>
+        <Tag color={SCOPE_COLORS[scope]}>{getScopeLabel(scope, lang)}</Tag>
       ),
     },
   ];
