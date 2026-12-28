@@ -1040,3 +1040,80 @@ export interface PayrollMasterRow {
   otherSiteDays: number;
 }
 
+// =============================================================================
+// Field Tracker (Off-site Work & Route Map) Module Types
+// =============================================================================
+
+export type FieldJobStatus = "ONGOING" | "COMPLETED";
+export type FieldCheckInType = "START" | "CHECKPOINT" | "END";
+export type FieldRoutePreference = "fastest" | "shortest";
+
+export interface FieldJobTypeDto {
+  id: string;
+  name: string;
+  color: string;
+  sortOrder: number;
+  isActive: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface FieldCheckInDto {
+  id: string;
+  jobId: string;
+  userId: string;
+  jobTypeId: string | null;
+  jobType: {
+    id: string;
+    name: string;
+    color: string;
+  } | null;
+  type: FieldCheckInType;
+  latitude: number;
+  longitude: number;
+  accuracyMeters: number;
+  isLowAccuracy: boolean;
+  detectedSite: {
+    id: string;
+    code: string;
+    nameTh: string;
+    nameEn: string;
+  } | null;
+  distanceMeters: number | null;
+  storageObjectId: string;
+  note: string;
+  checkedAt: string;
+}
+
+export interface FieldJobDto {
+  id: string;
+  userId: string;
+  employee: {
+    userId: string;
+    name: string;
+    username: string | null;
+    employeeCode: string | null;
+    departmentId: string | null;
+    departmentName: string | null;
+  };
+  workDate: string;
+  status: FieldJobStatus;
+  startedAt: string;
+  endedAt: string | null;
+  isForceEnded: boolean;
+  forceEndReason: string | null;
+  note: string;
+  checkIns: FieldCheckInDto[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface FieldRouteGeometryResult {
+  fallback: boolean;
+  /** Array of [latitude, longitude] pairs for Leaflet Polyline */
+  coordinates: Array<[number, number]>;
+  distanceMeters: number | null;
+  durationSeconds: number | null;
+}
+
+

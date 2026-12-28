@@ -11,6 +11,10 @@ const MODULE_LABELS: Record<string, { th: string; en: string }> = {
   },
   evaluation: { th: "การประเมินผล (Evaluation)", en: "Employee Evaluation" },
   attendance: { th: "การลงเวลา (Attendance)", en: "Attendance" },
+  field_tracker: {
+    th: "การออกนอกพื้นที่ (Field Tracker)",
+    en: "Field Tracker (Off-site Work)",
+  },
   system: { th: "ระบบและความปลอดภัย (System)", en: "System & Audit" },
 };
 
@@ -162,6 +166,36 @@ const PERMISSION_LABELS: Record<
     descTh: "บันทึกเวลาออกงาน",
     nameEn: "Attendance Check-out",
     descEn: "Record attendance check-out",
+  },
+  "field_tracker.use": {
+    nameTh: "บันทึกการออกนอกพื้นที่",
+    descTh: "เริ่มงาน แวะจุดเช็กอิน และจบงานนอกสถานที่พร้อมรูปถ่ายและ GPS",
+    nameEn: "Record Field Work",
+    descEn: "Start off-site field jobs, record GPS/photo checkpoints, and end own jobs",
+  },
+  "field_tracker.view.own": {
+    nameTh: "ดูประวัติออกนอกพื้นที่ของตนเอง",
+    descTh: "ดูประวัติรอบงานและรูปภาพหลักฐานของตนเอง",
+    nameEn: "View Own Field Work",
+    descEn: "View own off-site field work history and check-in evidence",
+  },
+  "field_tracker.view.department": {
+    nameTh: "ดูแผนที่และรายงานออกนอกพื้นที่ (แผนก)",
+    descTh: "ดูแผนที่เส้นทางและรายงานพนักงานในแผนกของตนเอง",
+    nameEn: "View Department Field Work",
+    descEn: "View field work routes, maps, and reports for employees in own department",
+  },
+  "field_tracker.view.all": {
+    nameTh: "ดูแผนที่และรายงานออกนอกพื้นที่ (ทั้งหมด)",
+    descTh: "ดูแผนที่เส้นทางและรายงานพนักงานทุกแผนก",
+    nameEn: "View All Field Work",
+    descEn: "View field work routes, maps, and reports across all departments",
+  },
+  "field_tracker.manage": {
+    nameTh: "จัดการประเภทงานและปิดงานภาคสนาม",
+    descTh: "เพิ่ม/แก้ไขประเภทงานภาคสนามและปิดงานย้อนหลังให้พนักงาน",
+    nameEn: "Manage Field Tracker",
+    descEn: "Manage field job types and force-end ongoing field jobs for any employee",
   },
   "audit_log.view": {
     nameTh: "ดูประวัติการใช้งานระบบ",

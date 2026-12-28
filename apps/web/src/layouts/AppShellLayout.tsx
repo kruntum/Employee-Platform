@@ -91,6 +91,8 @@ function getBreadcrumbKeys(pathname: string): TranslationKey[] {
     return ["nav.timeLeave", "nav.attendanceSites"];
   if (pathname.startsWith("/operations/leaves"))
     return ["nav.timeLeave", "nav.leaveManage"];
+  if (pathname.startsWith("/operations/field-tracker"))
+    return ["nav.timeLeave", "nav.fieldTracker"];
   if (pathname.startsWith("/accounts"))
     return ["nav.accessSecurity", "nav.accounts"];
   if (pathname.startsWith("/roles"))
@@ -122,6 +124,8 @@ function getSelectedNavKey(pathname: string): string {
     return "/operations/sites";
   if (pathname.startsWith("/operations/leaves"))
     return "/operations/leaves";
+  if (pathname.startsWith("/operations/field-tracker"))
+    return "/operations/field-tracker";
   if (pathname.startsWith("/accounts")) return "/accounts";
   if (pathname.startsWith("/roles")) return "/roles";
   if (pathname.startsWith("/permissions")) return "/permissions";
@@ -142,7 +146,8 @@ function getParentGroupKey(pathname: string): string | null {
   if (
     pathname.startsWith("/operations/attendance") ||
     pathname.startsWith("/operations/leaves") ||
-    pathname.startsWith("/operations/sites")
+    pathname.startsWith("/operations/sites") ||
+    pathname.startsWith("/operations/field-tracker")
   ) {
     return TIME_LEAVE_GROUP_KEY;
   }
@@ -183,6 +188,9 @@ export function AppShellLayout({ children }: AppShellLayoutProps) {
   const canViewAttendance = useHasPermission(PERMISSIONS.ATTENDANCE_VIEW);
   const canManageAttendance = useHasPermission(PERMISSIONS.ATTENDANCE_MANAGE);
   const canViewLeaveTeam = useHasPermission(PERMISSIONS.LEAVE_VIEW_DEPARTMENT);
+  const canViewFieldDept = useHasPermission(PERMISSIONS.FIELD_TRACKER_VIEW_DEPARTMENT);
+  const canViewFieldAll = useHasPermission(PERMISSIONS.FIELD_TRACKER_VIEW_ALL);
+  const canViewFieldTracker = canViewFieldDept || canViewFieldAll;
   const logoutMutation = useLogoutMutation();
 
   const [openKeys, setOpenKeys] = useState<string[]>(() => {
@@ -279,6 +287,15 @@ export function AppShellLayout({ children }: AppShellLayoutProps) {
               key: "/operations/sites",
               icon: <EnvironmentOutlined />,
               label: t("nav.attendanceSites"),
+            },
+          ]
+        : []),
+      ...(canViewFieldTracker
+        ? [
+            {
+              key: "/operations/field-tracker",
+              icon: <EnvironmentOutlined />,
+              label: t("nav.fieldTracker"),
             },
           ]
         : []),
@@ -409,6 +426,7 @@ export function AppShellLayout({ children }: AppShellLayoutProps) {
     canViewAttendance,
     canManageAttendance,
     canViewLeaveTeam,
+    canViewFieldTracker,
   ]);
 
   const densityMenuItems: MenuProps["items"] = [

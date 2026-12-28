@@ -254,4 +254,8 @@ export const en: Record<TranslationKey, string> = {
   "leave.duration.HOURLY": "Hourly",
   "leave.period.MORNING": "Morning (08:30–12:00)",
   "leave.period.AFTERNOON": "Afternoon (13:30–17:30)",
+
+  // Field Tracker (Off-site Work & Route Map)
+  "nav.fieldTracker": "Field Tracker",
+  "field.mobile.tabField": "Field",
 };

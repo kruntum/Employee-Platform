@@ -1,5 +1,7 @@
 import { relations } from "drizzle-orm";
+import { companySites } from "./attendance";
 import { account, session, user } from "./auth";
+import { fieldCheckIns, fieldJobs, fieldJobTypes } from "./field-tracker";
 import { departments, employeeProfiles, positions } from "./organization";
 import {
   permissions,
@@ -8,6 +10,7 @@ import {
   userPermissions,
   userRoles,
 } from "./rbac";
+import { storageObjects } from "./storage";
 import { auditLogs, notifications } from "./system";
 
 export const userRelations = relations(user, ({ one, many }) => ({
@@ -123,5 +126,40 @@ export const notificationRelations = relations(notifications, ({ one }) => ({
   recipient: one(user, {
     fields: [notifications.recipientUserId],
     references: [user.id],
+  }),
+}));
+
+export const fieldJobTypeRelations = relations(fieldJobTypes, ({ many }) => ({
+  checkIns: many(fieldCheckIns),
+}));
+
+export const fieldJobRelations = relations(fieldJobs, ({ one, many }) => ({
+  user: one(user, {
+    fields: [fieldJobs.userId],
+    references: [user.id],
+  }),
+  checkIns: many(fieldCheckIns),
+}));
+
+export const fieldCheckInRelations = relations(fieldCheckIns, ({ one }) => ({
+  job: one(fieldJobs, {
+    fields: [fieldCheckIns.jobId],
+    references: [fieldJobs.id],
+  }),
+  user: one(user, {
+    fields: [fieldCheckIns.userId],
+    references: [user.id],
+  }),
+  jobType: one(fieldJobTypes, {
+    fields: [fieldCheckIns.jobTypeId],
+    references: [fieldJobTypes.id],
+  }),
+  detectedSite: one(companySites, {
+    fields: [fieldCheckIns.detectedSiteId],
+    references: [companySites.id],
+  }),
+  storageObject: one(storageObjects, {
+    fields: [fieldCheckIns.storageObjectId],
+    references: [storageObjects.id],
   }),
 }));

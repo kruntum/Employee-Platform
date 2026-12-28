@@ -252,6 +252,10 @@ export const th = {
   "leave.duration.HOURLY": "รายชั่วโมง",
   "leave.period.MORNING": "ครึ่งเช้า (08:30–12:00)",
   "leave.period.AFTERNOON": "ครึ่งบ่าย (13:30–17:30)",
+
+  // Field Tracker (Off-site Work & Route Map)
+  "nav.fieldTracker": "ติดตามงานออกนอกพื้นที่",
+  "field.mobile.tabField": "นอกพื้นที่",
 } as const;
 
 export type TranslationKey = keyof typeof th;

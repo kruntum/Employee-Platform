@@ -42,6 +42,11 @@ import type {
   ExportJobCompleteness,
   ExportJobItem,
   ExportJobSource,
+  FieldCheckInDto,
+  FieldJobDto,
+  FieldJobTypeDto,
+  FieldRouteGeometryResult,
+  FieldRoutePreference,
   HealthCheckData,
   ImportCommitResponse,
   ImportPreviewResponse,
@@ -1279,6 +1284,96 @@ export function createApiClient(options: ApiClientOptions = {}) {
           `/api/leave/reports/payroll-master?${qs.toString()}`
         );
       },
+    },
+    fieldTracker: {
+      listJobTypes: (includeInactive = false) =>
+        request<FieldJobTypeDto[]>(
+          `/api/field-tracker/job-types${includeInactive ? "?includeInactive=true" : ""}`
+        ),
+      createJobType: (body: { name: string; color: string; sortOrder?: number }) =>
+        request<FieldJobTypeDto>("/api/field-tracker/job-types", {
+          method: "POST",
+          body: JSON.stringify(body),
+        }),
+      updateJobType: (
+        id: string,
+        body: { name?: string; color?: string; sortOrder?: number; isActive?: boolean }
+      ) =>
+        request<FieldJobTypeDto>(
+          `/api/field-tracker/job-types/${encodeURIComponent(id)}`,
+          {
+            method: "PATCH",
+            body: JSON.stringify(body),
+          }
+        ),
+      deleteJobType: (id: string) =>
+        request<{ deleted: boolean }>(
+          `/api/field-tracker/job-types/${encodeURIComponent(id)}`,
+          { method: "DELETE" }
+        ),
+      getActiveJob: () =>
+        request<FieldJobDto | null>("/api/field-tracker/jobs/active"),
+      listJobs: (params?: {
+        userId?: string;
+        date?: string;
+        from?: string;
+        to?: string;
+      }) => {
+        const qs = new URLSearchParams();
+        if (params?.userId) qs.set("userId", params.userId);
+        if (params?.date) qs.set("date", params.date);
+        if (params?.from) qs.set("from", params.from);
+        if (params?.to) qs.set("to", params.to);
+        const query = qs.toString();
+        return request<FieldJobDto[]>(
+          `/api/field-tracker/jobs${query ? `?${query}` : ""}`
+        );
+      },
+      startJob: (formData: FormData, idempotencyKey: string) =>
+        request<{ job: FieldJobDto; checkIn: FieldCheckInDto; idempotentReplay?: boolean }>(
+          "/api/field-tracker/jobs/start",
+          {
+            method: "POST",
+            headers: { "Idempotency-Key": idempotencyKey },
+            body: formData,
+          }
+        ),
+      addCheckpoint: (jobId: string, formData: FormData, idempotencyKey: string) =>
+        request<{ checkIn: FieldCheckInDto; idempotentReplay?: boolean }>(
+          `/api/field-tracker/jobs/${encodeURIComponent(jobId)}/checkpoint`,
+          {
+            method: "POST",
+            headers: { "Idempotency-Key": idempotencyKey },
+            body: formData,
+          }
+        ),
+      endJob: (jobId: string, formData: FormData, idempotencyKey: string) =>
+        request<{ job: FieldJobDto; checkIn: FieldCheckInDto; idempotentReplay?: boolean }>(
+          `/api/field-tracker/jobs/${encodeURIComponent(jobId)}/end`,
+          {
+            method: "POST",
+            headers: { "Idempotency-Key": idempotencyKey },
+            body: formData,
+          }
+        ),
+      forceEndJob: (jobId: string, body: { endedAt: string; reason?: string }) =>
+        request<FieldJobDto>(
+          `/api/field-tracker/jobs/${encodeURIComponent(jobId)}/force-end`,
+          {
+            method: "POST",
+            body: JSON.stringify(body),
+          }
+        ),
+      getEvidenceContentUrl: (storageObjectId: string) =>
+        `${baseUrl}/api/field-tracker/evidence/${encodeURIComponent(storageObjectId)}/content`,
+      getRouteGeometry: (body: {
+        coordinates: Array<[number, number]>;
+        preference: FieldRoutePreference;
+      }) =>
+        request<FieldRouteGeometryResult>("/api/field-tracker/route-geometry", {
+          method: "POST",
+          body: JSON.stringify(body),
+        }),
     },
   };
 }

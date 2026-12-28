@@ -57,6 +57,11 @@ const DEFAULT_ROLES: Array<{
       PERMISSIONS.LEAVE_APPROVE,
       PERMISSIONS.LEAVE_POLICY_MANAGE,
       PERMISSIONS.LEAVE_BALANCE_MANAGE,
+      PERMISSIONS.FIELD_TRACKER_USE,
+      PERMISSIONS.FIELD_TRACKER_VIEW_OWN,
+      PERMISSIONS.FIELD_TRACKER_VIEW_DEPARTMENT,
+      PERMISSIONS.FIELD_TRACKER_VIEW_ALL,
+      PERMISSIONS.FIELD_TRACKER_MANAGE,
       PERMISSIONS.AUDIT_LOG_VIEW,
     ],
   },
@@ -89,6 +94,9 @@ const DEFAULT_ROLES: Array<{
       PERMISSIONS.LEAVE_APPROVE,
       PERMISSIONS.LEAVE_POLICY_MANAGE,
       PERMISSIONS.LEAVE_BALANCE_MANAGE,
+      PERMISSIONS.FIELD_TRACKER_USE,
+      PERMISSIONS.FIELD_TRACKER_VIEW_OWN,
+      PERMISSIONS.FIELD_TRACKER_VIEW_DEPARTMENT,
     ],
   },
   {
@@ -103,6 +111,8 @@ const DEFAULT_ROLES: Array<{
       PERMISSIONS.LEAVE_VIEW_OWN,
       PERMISSIONS.LEAVE_CREATE,
       PERMISSIONS.LEAVE_CANCEL_OWN,
+      PERMISSIONS.FIELD_TRACKER_USE,
+      PERMISSIONS.FIELD_TRACKER_VIEW_OWN,
     ],
   },
 ];
@@ -149,6 +159,33 @@ async function seed() {
         await tx
           .insert(schema.errorCostTypes)
           .values({ code: ct.code, name: ct.name, description: ct.description, isActive: true })
+          .onConflictDoNothing();
+      }
+
+      // 0a. Upsert default Field Tracker job types (from LINE-Geo-Tracker-Mini-App)
+      const DEFAULT_FIELD_JOB_TYPES = [
+        { name: "รับบีแอล", color: "#6366F1", sortOrder: 1 },
+        { name: "รับใบเสร็จ", color: "#885CF6", sortOrder: 2 },
+        { name: "รับซีล", color: "#EC4899", sortOrder: 3 },
+        { name: "ตรวจตู้ด่านเกษตร", color: "#108981", sortOrder: 4 },
+        { name: "ตรวจตู้ด่าน X-ray", color: "#EF4444", sortOrder: 5 },
+        { name: "จ่ายค่าชอร์", color: "#F59E0B", sortOrder: 6 },
+        { name: "ส่งรถทั่ว", color: "#C6E236", sortOrder: 7 },
+        { name: "ส่งไปรษณีย์", color: "#6BA0F5", sortOrder: 8 },
+        { name: "รับไฟโต", color: "#80B7B1", sortOrder: 9 },
+        { name: "รับตรายางบริษัท", color: "#C9BDE5", sortOrder: 10 },
+        { name: "มอบอำนาจบริษัท", color: "#64748B", sortOrder: 11 },
+      ] as const;
+
+      for (const jt of DEFAULT_FIELD_JOB_TYPES) {
+        await tx
+          .insert(schema.fieldJobTypes)
+          .values({
+            name: jt.name,
+            color: jt.color,
+            sortOrder: jt.sortOrder,
+            isActive: true,
+          })
           .onConflictDoNothing();
       }
 

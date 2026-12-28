@@ -69,6 +69,13 @@ export const PERMISSIONS = {
   LEAVE_POLICY_MANAGE: "leave.policy.manage",
   LEAVE_BALANCE_MANAGE: "leave.balance.manage",
 
+  // Field Tracker (Off-site Work & Route Map)
+  FIELD_TRACKER_USE: "field_tracker.use",
+  FIELD_TRACKER_VIEW_OWN: "field_tracker.view.own",
+  FIELD_TRACKER_VIEW_DEPARTMENT: "field_tracker.view.department",
+  FIELD_TRACKER_VIEW_ALL: "field_tracker.view.all",
+  FIELD_TRACKER_MANAGE: "field_tracker.manage",
+
   // System
   AUDIT_LOG_VIEW: "audit_log.view",
   SYSTEM_SETTINGS: "system.settings",
@@ -324,6 +331,41 @@ export const PERMISSION_REGISTRY: readonly PermissionDefinition[] = [
     module: "leave",
     name: "Manage Leave Balances",
     description: "Allocate annual leave quotas and manually adjust employee balances",
+    defaultScope: "all",
+  },
+  {
+    key: PERMISSIONS.FIELD_TRACKER_USE,
+    module: "field_tracker",
+    name: "Record Field Work",
+    description: "Start off-site field jobs, record GPS/photo checkpoints, and end own jobs",
+    defaultScope: "own",
+  },
+  {
+    key: PERMISSIONS.FIELD_TRACKER_VIEW_OWN,
+    module: "field_tracker",
+    name: "View Own Field Work",
+    description: "View own off-site field work history and check-in evidence",
+    defaultScope: "own",
+  },
+  {
+    key: PERMISSIONS.FIELD_TRACKER_VIEW_DEPARTMENT,
+    module: "field_tracker",
+    name: "View Department Field Work",
+    description: "View field work routes, maps, and reports for employees in own department",
+    defaultScope: "department",
+  },
+  {
+    key: PERMISSIONS.FIELD_TRACKER_VIEW_ALL,
+    module: "field_tracker",
+    name: "View All Field Work",
+    description: "View field work routes, maps, and reports across all departments",
+    defaultScope: "all",
+  },
+  {
+    key: PERMISSIONS.FIELD_TRACKER_MANAGE,
+    module: "field_tracker",
+    name: "Manage Field Tracker",
+    description: "Manage field job types and force-end ongoing field jobs for any employee",
     defaultScope: "all",
   },
   {

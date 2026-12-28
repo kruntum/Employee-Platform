@@ -2,9 +2,11 @@ import {
   CalendarOutlined,
   ClockCircleOutlined,
   DesktopOutlined,
+  EnvironmentOutlined,
   FileTextOutlined,
   UserOutlined,
 } from "@ant-design/icons";
+import { PERMISSIONS } from "@employee-platform/shared";
 import { Avatar, Button, theme } from "antd";
 import { useEffect, useRef, type ReactNode } from "react";
 import { useLocation, useNavigate } from "react-router";
@@ -13,7 +15,7 @@ import { LanguageSwitcher } from "../components/LanguageSwitcher";
 import { PwaInstallBanner } from "../components/PwaInstallBanner";
 import { ThemeSwitcher } from "../components/ThemeSwitcher";
 import { setPreferDesktopView } from "../features/attendance/device";
-import { useCurrentUserQuery } from "../features/auth/useAuth";
+import { useCurrentUserQuery, useHasPermission } from "../features/auth/useAuth";
 import { useT } from "../i18n";
 
 interface MobileShellLayoutProps {
@@ -29,6 +31,7 @@ export function MobileShellLayout({ children }: MobileShellLayoutProps) {
   const location = useLocation();
   const navigate = useNavigate();
   const { data: me } = useCurrentUserQuery();
+  const canUseFieldTracker = useHasPermission(PERMISSIONS.FIELD_TRACKER_USE);
   const hiddenAtRef = useRef<number | null>(null);
 
   // Always land on /m/attendance on a fresh app launch (fixes iOS Home Screen bookmarking /m/leave)
@@ -59,7 +62,8 @@ export function MobileShellLayout({ children }: MobileShellLayoutProps) {
         if (
           hiddenAt !== null &&
           Date.now() - hiddenAt >= RESUME_RESET_MS &&
-          location.pathname !== "/m/attendance"
+          location.pathname !== "/m/attendance" &&
+          location.pathname !== "/m/field"
         ) {
           navigate("/m/attendance", { replace: true });
         }
@@ -85,6 +89,15 @@ export function MobileShellLayout({ children }: MobileShellLayoutProps) {
       label: t("att.mobile.tabAttend"),
       icon: <ClockCircleOutlined className="text-lg" />,
     },
+    ...(canUseFieldTracker
+      ? [
+          {
+            key: "/m/field",
+            label: t("field.mobile.tabField"),
+            icon: <EnvironmentOutlined className="text-lg" />,
+          },
+        ]
+      : []),
     {
       key: "/m/leave",
       label: t("att.mobile.tabLeave"),

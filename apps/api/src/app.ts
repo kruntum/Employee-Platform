@@ -12,6 +12,7 @@ import { auditLogsRoutes } from "./modules/audit-logs/audit-logs.routes";
 import { dashboardRoutes } from "./modules/dashboard/dashboard.routes";
 import { departmentsRoutes } from "./modules/departments/departments.routes";
 import { errorReportingRoutes } from "./modules/error-reporting/error-reporting.routes";
+import { fieldTrackerRoutes } from "./modules/field-tracker/field-tracker.routes";
 import { leaveRoutes } from "./modules/leave/leave.routes";
 import { membersRoutes } from "./modules/members/members.routes";
 import { notificationsRoutes } from "./modules/notifications/notifications.routes";
@@ -78,6 +79,9 @@ export function createApp() {
 
   // Operations Module: Phase 6 Leave Management
   app.route("/api/leave", leaveRoutes);
+
+  // Operations Module: Field Tracker (Off-site Work & Route Map)
+  app.route("/api/field-tracker", fieldTrackerRoutes);
 
   app.notFound(notFoundHandler);
   app.onError(errorHandler);

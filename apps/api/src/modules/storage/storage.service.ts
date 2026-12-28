@@ -17,6 +17,7 @@ import {
 
 export type StorageCategory =
   | "attendance"
+  | "field-tracker"
   | "leave-attachments"
   | "employee-profiles"
   | "other-documents";
@@ -50,10 +51,25 @@ export async function processAndUploadAttendancePhoto(
   rawBytes: Uint8Array | Buffer,
   retentionDays: number = env.ATTENDANCE_RETENTION_DAYS
 ): Promise<UploadedPrivateImage> {
+  return processAndUploadPrivatePhoto("attendance", rawBytes, retentionDays);
+}
+
+export async function processAndUploadFieldPhoto(
+  rawBytes: Uint8Array | Buffer,
+  retentionDays: number = env.ATTENDANCE_RETENTION_DAYS
+): Promise<UploadedPrivateImage> {
+  return processAndUploadPrivatePhoto("field-tracker", rawBytes, retentionDays);
+}
+
+async function processAndUploadPrivatePhoto(
+  category: "attendance" | "field-tracker",
+  rawBytes: Uint8Array | Buffer,
+  retentionDays: number = env.ATTENDANCE_RETENTION_DAYS
+): Promise<UploadedPrivateImage> {
   const processed = await processAttendanceImage(rawBytes);
   const now = new Date();
   const bucket = env.MINIO_BUCKET;
-  const objectKey = buildRandomizedObjectKey("attendance", "webp", now);
+  const objectKey = buildRandomizedObjectKey(category, "webp", now);
   const retentionUntil = new Date(
     now.getTime() + retentionDays * 24 * 60 * 60 * 1000
   );
@@ -78,7 +94,7 @@ export async function processAndUploadAttendancePhoto(
   return {
     bucket,
     objectKey,
-    category: "attendance",
+    category,
     processed,
     retentionUntil,
   };

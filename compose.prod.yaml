@@ -32,6 +32,8 @@ services:
       MINIO_SECRET_KEY: ${MINIO_ROOT_PASSWORD:?MINIO_ROOT_PASSWORD is required in production}
       MINIO_BUCKET: ${MINIO_BUCKET:-employee-private}
       ATTENDANCE_RETENTION_DAYS: ${ATTENDANCE_RETENTION_DAYS:-365}
+      ORS_API_KEY: ${ORS_API_KEY:-}
+      ORS_API_BASE_URL: ${ORS_API_BASE_URL:-https://api.openrouteservice.org/v2/directions/driving-car/geojson}
     networks:
       - employee_platform_internal
     healthcheck:

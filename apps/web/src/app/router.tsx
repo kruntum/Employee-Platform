@@ -122,6 +122,16 @@ const MobileLeavePage = lazy(() =>
     default: m.MobileLeavePage,
   }))
 );
+const MobileFieldTrackerPage = lazy(() =>
+  import("../pages/mobile/MobileFieldTrackerPage").then((m) => ({
+    default: m.MobileFieldTrackerPage,
+  }))
+);
+const FieldTrackerAdminPage = lazy(() =>
+  import("../pages/FieldTrackerAdminPage").then((m) => ({
+    default: m.FieldTrackerAdminPage,
+  }))
+);
 const LeaveManagementPage = lazy(() =>
   import("../pages/LeaveManagementPage").then((m) => ({
     default: m.LeaveManagementPage,
@@ -297,6 +307,14 @@ const router = createBrowserRouter([
         ),
       },
       {
+        path: "/operations/field-tracker",
+        element: (
+          <ProtectedRoute requiredPermission={PERMISSIONS.FIELD_TRACKER_VIEW_DEPARTMENT}>
+            <FieldTrackerAdminPage />
+          </ProtectedRoute>
+        ),
+      },
+      {
         path: "/accounts",
         element: (
           <ProtectedRoute requiredPermission={PERMISSIONS.MEMBER_VIEW}>
@@ -359,6 +377,14 @@ const router = createBrowserRouter([
         element: (
           <ProtectedRoute requiredPermission={PERMISSIONS.ATTENDANCE_VIEW}>
             <MobileAttendancePage />
+          </ProtectedRoute>
+        ),
+      },
+      {
+        path: "field",
+        element: (
+          <ProtectedRoute requiredPermission={PERMISSIONS.FIELD_TRACKER_USE}>
+            <MobileFieldTrackerPage />
           </ProtectedRoute>
         ),
       },

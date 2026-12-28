@@ -52,6 +52,12 @@ const envSchema = z.object({
     .min(30)
     .max(3650)
     .default(365),
+  ORS_API_KEY: z.string().trim().optional(),
+  ORS_API_BASE_URL: z
+    .string()
+    .trim()
+    .url()
+    .default("https://api.openrouteservice.org/v2/directions/driving-car/geojson"),
 });
 
 function parseEnv() {
