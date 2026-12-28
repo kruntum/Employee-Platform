@@ -37,6 +37,7 @@ import {
   GpsCaptureError,
   type GpsReading,
 } from "../../features/attendance/media-utils";
+import { useCurrentUserQuery } from "../../features/auth/useAuth";
 import {
   useActiveFieldJobQuery,
   useAddFieldCheckpointMutation,
@@ -73,10 +74,14 @@ export function MobileFieldTrackerPage() {
   const { bi } = useT();
   const { message } = App.useApp();
 
+  const { data: me } = useCurrentUserQuery();
   const todayStr = dayjs().format("YYYY-MM-DD");
   const { data: activeJob, isLoading: loadingActive } = useActiveFieldJobQuery();
   const { data: jobTypes = [] } = useFieldJobTypesQuery(false);
-  const { data: todayJobs = [] } = useFieldJobsQuery({ date: todayStr });
+  const { data: todayJobs = [] } = useFieldJobsQuery(
+    { date: todayStr, userId: me?.user.id },
+    Boolean(me?.user.id)
+  );
 
   const startMutation = useStartFieldJobMutation();
   const checkpointMutation = useAddFieldCheckpointMutation();
