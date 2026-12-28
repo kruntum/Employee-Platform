@@ -257,5 +257,6 @@ export const en: Record<TranslationKey, string> = {
 
   // Field Tracker (Off-site Work & Route Map)
   "nav.fieldTracker": "Field Tracker",
+  "nav.userManual": "User Manual",
   "field.mobile.tabField": "Field",
 };

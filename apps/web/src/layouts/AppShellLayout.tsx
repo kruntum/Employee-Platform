@@ -103,6 +103,7 @@ function getBreadcrumbKeys(pathname: string): TranslationKey[] {
     return ["nav.accessSecurity", "nav.auditLogs"];
   if (pathname.startsWith("/settings")) return ["nav.settings"];
   if (pathname.startsWith("/profile")) return ["nav.profile"];
+  if (pathname.startsWith("/manual")) return ["nav.userManual"];
   return ["nav.overview"];
 }
 
@@ -131,6 +132,7 @@ function getSelectedNavKey(pathname: string): string {
   if (pathname.startsWith("/permissions")) return "/permissions";
   if (pathname.startsWith("/audit-logs")) return "/audit-logs";
   if (pathname.startsWith("/settings")) return "/settings";
+  if (pathname.startsWith("/manual")) return "/manual";
   if (pathname === "/") return "/";
   return "";
 }
@@ -409,6 +411,12 @@ export function AppShellLayout({ children }: AppShellLayoutProps) {
         label: t("nav.settings"),
       });
     }
+
+    items.push({
+      key: "/manual",
+      icon: <QuestionCircleOutlined />,
+      label: t("nav.userManual"),
+    });
 
     return items;
   }, [

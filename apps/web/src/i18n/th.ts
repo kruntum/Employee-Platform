@@ -255,6 +255,7 @@ export const th = {
 
   // Field Tracker (Off-site Work & Route Map)
   "nav.fieldTracker": "ติดตามงานออกนอกพื้นที่",
+  "nav.userManual": "คู่มือการใช้งาน",
   "field.mobile.tabField": "นอกพื้นที่",
 } as const;
 

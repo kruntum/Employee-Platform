@@ -144,7 +144,9 @@ export function UserManualPage({
               และส่งออกไฟล์ Excel สำหรับทำเงินเดือน
             </p>
           </div>
-          <div className="grid grid-cols-1 gap-2.5 pt-1 text-xs sm:grid-cols-3">
+          <div
+            className={`grid grid-cols-1 gap-2.5 pt-1 text-xs ${isMobile ? "" : "sm:grid-cols-3"}`}
+          >
             <div className="rounded-xl border p-3" style={subCardStyle}>
               <Text type="secondary" className="block text-xs">
                 {bi("URL เข้าใช้งานระบบ", "App URL")}
@@ -229,7 +231,9 @@ export function UserManualPage({
                 }
               />
 
-              <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+              <div
+                className={`grid grid-cols-1 gap-3 ${isMobile ? "" : "md:grid-cols-2"}`}
+              >
                 {/* Android */}
                 <div
                   className="space-y-2.5 rounded-xl border p-3.5"
@@ -274,7 +278,7 @@ export function UserManualPage({
                     <li>
                       เปิด Chrome แล้วเข้า{" "}
                       <span
-                        className="font-mono"
+                        className="break-all font-mono"
                         style={{ color: token.colorText }}
                       >
                         hr.asiathaishippingservice.com
@@ -362,7 +366,7 @@ export function UserManualPage({
                     <li>
                       เปิด Safari แล้วเข้า{" "}
                       <span
-                        className="font-mono"
+                        className="break-all font-mono"
                         style={{ color: token.colorText }}
                       >
                         hr.asiathaishippingservice.com
@@ -398,7 +402,9 @@ export function UserManualPage({
               <h3 className="text-sm font-bold sm:text-base">
                 1.2 การเข้าสู่ระบบครั้งแรก (จดจำอุปกรณ์อัตโนมัติ 30 วัน)
               </h3>
-              <div className="grid grid-cols-1 gap-2.5 text-xs md:grid-cols-3">
+              <div
+                className={`grid grid-cols-1 gap-2.5 text-xs ${isMobile ? "" : "md:grid-cols-3"}`}
+              >
                 <div className="space-y-1 rounded-xl border p-3" style={subCardStyle}>
                   <div className="font-bold" style={{ color: token.colorPrimary }}>
                     ขั้นที่ 1: กรอก Username &amp; Password
@@ -640,7 +646,7 @@ export function UserManualPage({
 
               {/* Numbered Legend */}
               <div
-                className="grid grid-cols-1 gap-2 border-t pt-3 text-xs sm:grid-cols-2"
+                className={`grid grid-cols-1 gap-2 border-t pt-3 text-xs ${isMobile ? "" : "sm:grid-cols-2"}`}
                 style={{ borderColor: token.colorBorderSecondary }}
               >
                 <div className="flex items-start gap-2">
@@ -673,7 +679,7 @@ export function UserManualPage({
                     ตรวจสอบพื้นที่สำนักงาน และบันทึกเวลาเซิร์ฟเวอร์ทันที
                   </span>
                 </div>
-                <div className="flex items-start gap-2 sm:col-span-2">
+                <div className={`flex items-start gap-2 ${isMobile ? "" : "sm:col-span-2"}`}>
                   <CalloutPin n={5} />
                   <span>
                     <strong>แสดงผลสำเร็จพร้อมรูปถ่ายและชื่อสาขา:</strong>{" "}
@@ -686,7 +692,9 @@ export function UserManualPage({
             </div>
 
             {/* 1.4 & 1.5 Schedule & FAQ */}
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+            <div
+              className={`grid grid-cols-1 gap-4 ${isMobile ? "" : "md:grid-cols-2"}`}
+            >
               <div
                 className="space-y-3 rounded-2xl border p-4 sm:p-5"
                 style={cardStyle}
@@ -806,6 +814,17 @@ export function UserManualPage({
                   </Text>
                 </div>
                 <div className="rounded-lg border p-2.5" style={subCardStyle}>
+                  <div className="font-bold">
+                    ขึ้นข้อความ &quot;สัญญาณ GPS ไม่แม่นยำเพียงพอ (±2000 ม.)&quot;
+                  </div>
+                  <Text type="secondary" className="mt-0.5 block text-xs">
+                    เกิดจากมือถือเปิดสิทธิ์ตำแหน่งแบบ &quot;โดยประมาณ&quot; ให้ไปที่{" "}
+                    <strong>การตั้งค่า → แอป → Chrome / Safari → การอนุญาต → ตำแหน่ง</strong>{" "}
+                    แล้วเปิด <strong>&quot;ใช้ตำแหน่งที่แม่นยำ (Precise Location)&quot;</strong>{" "}
+                    (หากใช้ไอคอนหน้าจอหลัก ให้เช็กสิทธิ์ของเบราว์เซอร์ที่ใช้สร้างไอคอนนั้นด้วย)
+                  </Text>
+                </div>
+                <div className="rounded-lg border p-2.5" style={subCardStyle}>
                   <div className="font-bold">อินเทอร์เน็ตหลุดขณะกดลงเวลา</div>
                   <Text type="secondary" className="mt-0.5 block text-xs">
                     ระบบจะไม่บันทึกแบบออฟไลน์
@@ -825,13 +844,15 @@ export function UserManualPage({
                 1.6 การยื่นใบลาและตรวจสอบวันลาคงเหลือบนมือถือ (แท็บ &quot;ลางาน&quot;)
               </h3>
               <Text type="secondary" className="block text-xs leading-relaxed">
-                พนักงานสามารถยื่นใบลาได้จากแท็บที่ 2{" "}
+                พนักงานสามารถยื่นใบลาได้จากแท็บ{" "}
                 <strong style={{ color: token.colorText }}>
                   &quot;ลางาน&quot; (/m/leave)
                 </strong>{" "}
                 บนแถบด้านล่างของแอปมือถือ โดยไม่ต้องเขียนใบลากระดาษ:
               </Text>
-              <div className="grid grid-cols-1 gap-2.5 text-xs sm:grid-cols-3">
+              <div
+                className={`grid grid-cols-1 gap-2.5 text-xs ${isMobile ? "" : "sm:grid-cols-3"}`}
+              >
                 <div className="space-y-1 rounded-xl border p-3" style={subCardStyle}>
                   <div className="font-bold" style={{ color: token.colorPrimary }}>
                     1. ดูวันลาคงเหลือทันที
@@ -858,6 +879,54 @@ export function UserManualPage({
                   <Text type="secondary" className="text-xs">
                     รับแจ้งเตือนเมื่อ HR อนุมัติหรือปฏิเสธ สามารถยกเลิกใบลาเองได้หากยังรออนุมัติ
                     หรือก่อนถึงวันเริ่มลา (ระบบคืนโควตาอัตโนมัติ)
+                  </Text>
+                </div>
+              </div>
+            </div>
+
+            {/* 1.7 Mobile Field Tracker (Off-site Work) */}
+            <div
+              className="space-y-3 rounded-2xl border p-4 sm:p-5"
+              style={cardStyle}
+            >
+              <h3 className="text-sm font-bold sm:text-base">
+                1.7 การบันทึกงานออกนอกพื้นที่ / ภาคสนาม (แท็บ &quot;นอกพื้นที่&quot; /m/field)
+              </h3>
+              <Text type="secondary" className="block text-xs leading-relaxed">
+                สำหรับพนักงานที่ต้องเดินทางไปปฏิบัติงานนอกสำนักงาน (เช่น ด่านศุลกากร, ท่าเรือ, พบลูกค้า)
+                ใช้งานได้<strong>อิสระจากการลงเวลาเข้า-ออกงาน</strong> (เริ่มงานจากหน้างานได้ทันทีแม้ยังไม่สแกนเข้าออฟฟิศ):
+              </Text>
+              <div
+                className={`grid grid-cols-1 gap-2.5 text-xs ${isMobile ? "" : "sm:grid-cols-3"}`}
+              >
+                <div className="space-y-1 rounded-xl border p-3" style={subCardStyle}>
+                  <div className="font-bold" style={{ color: token.colorPrimary }}>
+                    1. เริ่มงาน (START)
+                  </div>
+                  <Text type="secondary" className="text-xs">
+                    กดปุ่มวงกลม <strong>&quot;เริ่มงานนอกพื้นที่&quot;</strong> → ใส่หมายเหตุ (ไม่บังคับ) →
+                    ระบบดึงพิกัด GPS และเปิด<strong>กล้องหลัง</strong>เป็นค่าเริ่มต้น (สลับกล้องหน้าได้)
+                    เพื่อถ่ายรูปยืนยันจุดเริ่มต้น
+                  </Text>
+                </div>
+                <div className="space-y-1 rounded-xl border p-3" style={subCardStyle}>
+                  <div className="font-bold" style={{ color: token.colorPrimary }}>
+                    2. เช็กอินจุดแวะ (CHECKPOINT)
+                  </div>
+                  <Text type="secondary" className="text-xs">
+                    เมื่อถึงแต่ละจุดงาน กด <strong>&quot;เช็กอินจุดแวะ&quot;</strong> → เลือกประเภทงาน
+                    (เช่น รับบีแอล, ตรวจตู้ด่านเกษตร, ส่งเอกสาร) + หมายเหตุ + ถ่ายรูป
+                    ทำซ้ำได้ไม่จำกัดจุดใน 1 รอบ (สัญญาณ GPS อ่อนไม่บล็อกหน้างาน แต่ติดป้ายเตือนให้ทราบ)
+                  </Text>
+                </div>
+                <div className="space-y-1 rounded-xl border p-3" style={subCardStyle}>
+                  <div className="font-bold" style={{ color: token.colorSuccess }}>
+                    3. จบงาน (END) &amp; ดูประวัติรายจุด
+                  </div>
+                  <Text type="secondary" className="text-xs">
+                    เมื่อเสร็จภารกิจกด <strong>&quot;จบงาน&quot;</strong> พร้อมถ่ายรูปยืนยัน
+                    (หากลืมปิดรอบ กด <strong>&quot;ปิดงานย้อนหลัง&quot;</strong> ได้) และสามารถแตะที่การ์ดใน{" "}
+                    <strong>&quot;รอบงานที่เสร็จสิ้นวันนี้&quot;</strong> เพื่อกางดูทุกจุด รูปถ่าย และพิกัด Google Maps ได้ทันที
                   </Text>
                 </div>
               </div>
@@ -910,7 +979,9 @@ export function UserManualPage({
                 <span className="font-mono">leave.balance.manage</span>,{" "}
                 <span className="font-mono">leave.policy.manage</span>)
               </Text>
-              <div className="grid grid-cols-1 gap-2.5 text-xs sm:grid-cols-2 lg:grid-cols-4">
+              <div
+                className={`grid grid-cols-1 gap-2.5 text-xs ${isMobile ? "" : "sm:grid-cols-2 lg:grid-cols-4"}`}
+              >
                 {[
                   {
                     title: "📱 ลงเวลา / ยื่นลา (มือถือ)",
@@ -931,6 +1002,11 @@ export function UserManualPage({
                     title: "📍 สาขาและพื้นที่ลงเวลา",
                     path: "/operations/sites",
                     desc: "เพิ่มสาขาใหม่, แก้ไขพิกัด Lat/Lng, ปรับรัศมี และเปิด/ปิดสาขาได้ทันที",
+                  },
+                  {
+                    title: "🗺️ ติดตามงานออกนอกพื้นที่",
+                    path: "/operations/field-tracker",
+                    desc: "ดูแผนที่เส้นทางภาคสนาม รูปหลักฐานแต่ละจุด จัดการประเภทงาน และ Export รายงาน Excel/CSV",
                   },
                 ].map((item) => (
                   <button
@@ -970,7 +1046,9 @@ export function UserManualPage({
                 &quot;รายการลงเวลาทั้งหมด&quot;)
               </h3>
 
-              <div className="grid grid-cols-1 gap-2 text-xs sm:grid-cols-2">
+              <div
+                className={`grid grid-cols-1 gap-2 text-xs ${isMobile ? "" : "sm:grid-cols-2"}`}
+              >
                 <div className="flex items-start gap-2">
                   <CalloutPin n={1} />
                   <span>
@@ -1014,7 +1092,9 @@ export function UserManualPage({
               <h3 className="text-sm font-bold sm:text-base">
                 2.3 รายงานรายบุคคล (รอบตัดวันที่ 25) และสูตรคำนวณเงินเดือน
               </h3>
-              <div className="grid grid-cols-2 gap-2 text-xs sm:grid-cols-5">
+              <div
+                className={`grid grid-cols-2 gap-2 text-xs ${isMobile ? "" : "sm:grid-cols-5"}`}
+              >
                 <div className="rounded-xl border p-2.5" style={subCardStyle}>
                   <Text type="secondary" className="text-[11px]">
                     วันมาทำงาน
@@ -1143,7 +1223,9 @@ export function UserManualPage({
                 2.5 การจัดการการลางาน โควตา กติกา และรายงาน Payroll Master
                 (/operations/leaves)
               </h3>
-              <div className="grid grid-cols-1 gap-2.5 text-xs sm:grid-cols-2">
+              <div
+                className={`grid grid-cols-1 gap-2.5 text-xs ${isMobile ? "" : "sm:grid-cols-2"}`}
+              >
                 <div className="space-y-1 rounded-xl border p-3" style={subCardStyle}>
                   <div className="font-bold" style={{ color: token.colorPrimary }}>
                     1. คิวอนุมัติ &amp; ตารางทีมลา
@@ -1203,10 +1285,10 @@ export function UserManualPage({
                 style={{ color: token.colorTextSecondary }}
               >
                 <li>
-                  รูปภาพหลักฐานทั้งหมดถูกแปลงเป็น WebP ลบข้อมูล EXIF และจัดเก็บใน{" "}
+                  รูปภาพหลักฐานทั้งหมด (ทั้งการลงเวลาเข้า-ออกและงานออกนอกพื้นที่) ถูกย่อขนาดและแปลงเป็น{" "}
+                  <strong>WebP (~60–120 KB/รูป)</strong> ลบข้อมูล EXIF และจัดเก็บใน{" "}
                   <strong style={{ color: token.colorText }}>Private MinIO</strong>{" "}
-                  ที่ไม่มีลิงก์สาธารณะ เปิดดูได้เฉพาะเจ้าของและผู้มีสิทธิ์{" "}
-                  <code>attendance.manage</code> เท่านั้น
+                  ที่ไม่มีลิงก์สาธารณะ เปิดดูได้เฉพาะเจ้าของและผู้มีสิทธิ์ตามระดับ RBAC เท่านั้น
                 </li>
                 <li>
                   ไฟล์ Excel ที่ Export ออกไปจะ<strong>ไม่มีรูปภาพหรือ URL ไฟล์แนบ</strong>{" "}
@@ -1316,6 +1398,52 @@ export function UserManualPage({
                     ประวัติลงเวลาพนักงาน → แท็บ &quot;ตรวจสอบ OT (1.5x / 3.0x)&quot;
                   </strong>{" "}
                   เพื่อยืนยันหรือปรับแก้ยอดพร้อม Audit Log ก่อน Export Excel
+                </li>
+              </ul>
+            </div>
+
+            {/* 2.9 Field Tracker Admin & Route Map */}
+            <div
+              className="space-y-2 rounded-2xl border p-4 text-xs sm:p-5"
+              style={cardStyle}
+            >
+              <h3 className="text-sm font-bold">
+                2.9 การติดตามงานออกนอกพื้นที่ แผนที่เส้นทาง และจัดการประเภทงาน
+                (/operations/field-tracker)
+              </h3>
+              <ul
+                className="list-disc space-y-1 pl-5"
+                style={{ color: token.colorTextSecondary }}
+              >
+                <li>
+                  <strong style={{ color: token.colorText }}>
+                    แผนที่เส้นทาง (Leaflet Map):
+                  </strong>{" "}
+                  เลือกวันที่และดูเส้นทางของ <strong>ทุกคนพร้อมกัน (ALL)</strong> หรือเลือกดูรายบุคคล
+                  ระบบปักหมุดเรียงลำดับ <code>1, 2, 3...</code> พร้อมลากเส้นตามถนนจริง (OpenRouteService / HeiGIT)
+                  หรือเส้นประเชื่อมจุดอัตโนมัติ และคลิกที่หมุดเพื่อเปิดดูรูปถ่ายหลักฐานพร้อมซูมได้
+                </li>
+                <li>
+                  <strong style={{ color: token.colorText }}>
+                    ขอบเขตการมองเห็นตามสิทธิ์ (RBAC):
+                  </strong>{" "}
+                  <code>MANAGER</code> เห็นเฉพาะพนักงานในแผนกของตนเอง •{" "}
+                  <code>ADMIN / SUPER_ADMIN</code> เห็นทุกแผนกและจัดการประเภทงานได้
+                </li>
+                <li>
+                  <strong style={{ color: token.colorText }}>
+                    จัดการประเภทงาน:
+                  </strong>{" "}
+                  กดปุ่ม <strong>&quot;จัดการประเภทงาน&quot;</strong> มุมขวาบน เพื่อเพิ่ม แก้ไขชื่อ
+                  เปลี่ยนสีป้าย หรือปิดใช้งานตัวเลือกที่แสดงบนมือถือพนักงาน (มีค่าเริ่มต้นให้แล้ว 11 ประเภท)
+                </li>
+                <li>
+                  <strong style={{ color: token.colorText }}>
+                    ส่งออกรายงาน (Export):
+                  </strong>{" "}
+                  กดปุ่ม <strong>&quot;ส่งออกรายงาน&quot;</strong> เลือกช่วงวันที่ แล้วดาวน์โหลดเป็น{" "}
+                  <strong>Excel (.xlsx)</strong> หรือ <strong>CSV</strong> สรุปเวลาออก-กลับ รวมเวลารอบวิ่ง
+                  และรายละเอียดจุดแวะทุกจุด
                 </li>
               </ul>
             </div>
