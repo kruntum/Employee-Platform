@@ -57,6 +57,7 @@ export function MobileAttendancePage() {
   const streamRef = useRef<MediaStream | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const idempotencyKeyRef = useRef<string>("");
+  const gpsAbortRef = useRef<AbortController | null>(null);
 
   // Live clock display (reference only; server records authoritative time)
   useEffect(() => {
@@ -74,7 +75,10 @@ export function MobileAttendancePage() {
   }, []);
 
   useEffect(() => {
-    return () => stopCameraStream();
+    return () => {
+      gpsAbortRef.current?.abort();
+      stopCameraStream();
+    };
   }, [stopCameraStream]);
 
   // Attach MediaStream once video element mounts in CAMERA_READY phase
@@ -99,11 +103,53 @@ export function MobileAttendancePage() {
       idempotencyKeyRef.current = generateIdempotencyKey();
       setPhase("PREPARING");
 
-      // Step 1: Request GPS position (only when user taps attendance button)
+      // Step 1: Request GPS position with watchPosition refinement (only when user taps attendance button)
+      const maxAccuracyMeters = today?.gpsPolicy?.maxAccuracyMeters ?? 250;
+      const warnAccuracyMeters = today?.gpsPolicy?.warnAccuracyMeters ?? 80;
+      gpsAbortRef.current?.abort();
+      const abortController = new AbortController();
+      gpsAbortRef.current = abortController;
+
       try {
-        const gps = await getCurrentGpsPosition(15000);
+        const gps = await getCurrentGpsPosition(15000, {
+          desiredAccuracyMeters: Math.min(50, warnAccuracyMeters),
+          refineWindowMs: 8000,
+          signal: abortController.signal,
+          onProgress: (reading) => setGpsReading(reading),
+        });
         setGpsReading(gps);
+
+        // Pre-validate GPS accuracy before opening the camera so employees don't
+        // capture a photo only to be rejected on submit.
+        if (gps.accuracyMeters > maxAccuracyMeters) {
+          stopCameraStream();
+          const rounded = Math.round(gps.accuracyMeters);
+          setErrorMessage(
+            bi(
+              `สัญญาณ GPS ไม่แม่นยำเพียงพอ (±${rounded} ม.) กรุณาเปิดโหมดความแม่นยำสูงหรือขยับไปในที่โล่งแล้วลองอีกครั้ง`,
+              `GPS accuracy is too low (±${rounded}m, max ${maxAccuracyMeters}m). Please enable Precise Location or move to an open area and try again.`
+            )
+          );
+          if (rounded >= 1000) {
+            setErrorHint(
+              bi(
+                "คำแนะนำ: หากเปิดใช้ผ่านไอคอนหน้าจอหลักหรือ LINE ให้ตรวจสอบสิทธิ์ \"ตำแหน่งที่แม่นยำ (Precise Location)\" ของแอปนั้น หรือเปิดผ่าน Chrome / Safari โดยตรงแล้วลองใหม่",
+                "Tip: If opened via a Home Screen icon or in-app browser, verify Precise Location is enabled for that browser/app, or open directly in Chrome / Safari."
+              )
+            );
+          } else {
+            setErrorHint(
+              bi(
+                "คำแนะนำ: ลองขยับเข้าใกล้หน้าต่างหรือพื้นที่โล่ง 2–3 วินาที แล้วกดลองอีกครั้ง",
+                "Tip: Step closer to a window or open area for a few seconds, then tap Try Again."
+              )
+            );
+          }
+          setPhase("ERROR");
+          return;
+        }
       } catch (err) {
+        if (abortController.signal.aborted) return;
         stopCameraStream();
         if (err instanceof GpsCaptureError) {
           setErrorMessage(err.message);
@@ -173,7 +219,7 @@ export function MobileAttendancePage() {
       // Browser lacks getUserMedia -> safe native camera capture fallback
       setPhase("CAMERA_FALLBACK");
     },
-    [bi, phase, stopCameraStream]
+    [bi, phase, stopCameraStream, today?.gpsPolicy?.maxAccuracyMeters, today?.gpsPolicy?.warnAccuracyMeters]
   );
 
   const submitCapturedPhoto = useCallback(
@@ -462,10 +508,15 @@ export function MobileAttendancePage() {
                 : t("att.camera.submitting")}
             </div>
             <Text type="secondary" className="text-xs">
-              {bi(
-                "กรุณารอสักครู่ ระบบกำลังดำเนินการให้อัตโนมัติ",
-                "Please wait while we verify automatically"
-              )}
+              {phase === "PREPARING" && gpsReading
+                ? bi(
+                    `กำลังปรับความแม่นยำพิกัด GPS (±${Math.round(gpsReading.accuracyMeters)} ม.)...`,
+                    `Refining GPS accuracy (±${Math.round(gpsReading.accuracyMeters)}m)...`
+                  )
+                : bi(
+                    "กรุณารอสักครู่ ระบบกำลังดำเนินการให้อัตโนมัติ",
+                    "Please wait while we verify automatically"
+                  )}
             </Text>
           </div>
         )}
