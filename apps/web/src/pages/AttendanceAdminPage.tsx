@@ -92,6 +92,7 @@ export function AttendanceAdminPage() {
   const { t, bi, lang } = useT();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
+  const canManageAttendance = useHasPermission(PERMISSIONS.ATTENDANCE_MANAGE);
   const canApproveCorrections = useHasPermission(
     PERMISSIONS.ATTENDANCE_CORRECTION_APPROVE
   );
@@ -100,13 +101,15 @@ export function AttendanceAdminPage() {
   const [activeTab, setActiveTab] = useState<
     "all" | "individual" | "corrections" | "ot-review"
   >(
-    initialTab === "corrections" && canApproveCorrections
+    !canManageAttendance && canApproveCorrections
       ? "corrections"
-      : initialTab === "ot-review"
-        ? "ot-review"
-        : initialTab === "individual"
-          ? "individual"
-          : "all"
+      : initialTab === "corrections" && canApproveCorrections
+        ? "corrections"
+        : initialTab === "ot-review" && canManageAttendance
+          ? "ot-review"
+          : initialTab === "individual" && canManageAttendance
+            ? "individual"
+            : "all"
   );
 
   const { data: pendingCorrectionsData } = useAllCorrectionsQuery(
@@ -141,11 +144,12 @@ export function AttendanceAdminPage() {
     [payrollMonth]
   );
 
-  const { data: sites } = useCompanySitesQuery();
+  const { data: sites } = useCompanySitesQuery(canManageAttendance);
   const { data: accountsRes } = useQuery({
     queryKey: ["attendance", "employee-accounts"],
     queryFn: () => api.adminAccounts.list({ page: 1, pageSize: 100 }),
     staleTime: 60_000,
+    enabled: canManageAttendance,
   });
 
   const employeeOptions = useMemo(
@@ -163,14 +167,17 @@ export function AttendanceAdminPage() {
     (o) => o.value === effectiveUserId
   )?.account;
 
-  const { data, isLoading, refetch } = useAdminAttendanceRecordsQuery({
-    page,
-    pageSize,
-    search: search.trim() || undefined,
-    siteId,
-    from: dateRange?.[0],
-    to: dateRange?.[1],
-  });
+  const { data, isLoading, refetch } = useAdminAttendanceRecordsQuery(
+    {
+      page,
+      pageSize,
+      search: search.trim() || undefined,
+      siteId,
+      from: dateRange?.[0],
+      to: dateRange?.[1],
+    },
+    canManageAttendance
+  );
 
   const { data: individualRes, isLoading: individualLoading } =
     useAdminAttendanceRecordsQuery(
@@ -181,7 +188,7 @@ export function AttendanceAdminPage() {
         from: payrollCycle.from,
         to: payrollCycle.to,
       },
-      activeTab === "individual" && Boolean(effectiveUserId)
+      canManageAttendance && activeTab === "individual" && Boolean(effectiveUserId)
     );
 
   const { data: approvedLeaveOverlay } = useApprovedLeaveOverlayQuery(
@@ -190,7 +197,7 @@ export function AttendanceAdminPage() {
       from: payrollCycle.from,
       to: payrollCycle.to,
     },
-    activeTab === "individual" && Boolean(effectiveUserId)
+    canManageAttendance && activeTab === "individual" && Boolean(effectiveUserId)
   );
 
   const individualRows = useMemo<IndividualDayRow[]>(() => {
@@ -737,28 +744,32 @@ export function AttendanceAdminPage() {
         }}
         className="!mb-0"
         items={[
-          {
-            key: "all",
-            label: bi("รายการลงเวลาทั้งหมด", "All Records"),
-          },
-          {
-            key: "individual",
-            label: (
-              <span>
-                <UserOutlined className="mr-1.5" />
-                {bi("รายงานรายบุคคล (รอบ 26–25)", "Individual Report (26–25)")}
-              </span>
-            ),
-          },
-          {
-            key: "ot-review",
-            label: (
-              <span>
-                <ClockCircleOutlined className="mr-1.5" />
-                {bi("ตรวจสอบ OT (1.5x / 3.0x)", "OT Review")}
-              </span>
-            ),
-          },
+          ...(canManageAttendance
+            ? [
+                {
+                  key: "all",
+                  label: bi("รายการลงเวลาทั้งหมด", "All Records"),
+                },
+                {
+                  key: "individual",
+                  label: (
+                    <span>
+                      <UserOutlined className="mr-1.5" />
+                      {bi("รายงานรายบุคคล (รอบ 26–25)", "Individual Report (26–25)")}
+                    </span>
+                  ),
+                },
+                {
+                  key: "ot-review",
+                  label: (
+                    <span>
+                      <ClockCircleOutlined className="mr-1.5" />
+                      {bi("ตรวจสอบ OT (1.5x / 3.0x)", "OT Review")}
+                    </span>
+                  ),
+                },
+              ]
+            : []),
           ...(canApproveCorrections
             ? [
                 {

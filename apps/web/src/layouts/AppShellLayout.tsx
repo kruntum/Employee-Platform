@@ -189,6 +189,9 @@ export function AppShellLayout({ children }: AppShellLayoutProps) {
   const canImportErrors = useHasPermission(PERMISSIONS.ERROR_RECORD_IMPORT);
   const canViewAttendance = useHasPermission(PERMISSIONS.ATTENDANCE_VIEW);
   const canManageAttendance = useHasPermission(PERMISSIONS.ATTENDANCE_MANAGE);
+  const canApproveCorrections = useHasPermission(
+    PERMISSIONS.ATTENDANCE_CORRECTION_APPROVE
+  );
   const canViewLeaveTeam = useHasPermission(PERMISSIONS.LEAVE_VIEW_DEPARTMENT);
   const canViewFieldDept = useHasPermission(PERMISSIONS.FIELD_TRACKER_VIEW_DEPARTMENT);
   const canViewFieldAll = useHasPermission(PERMISSIONS.FIELD_TRACKER_VIEW_ALL);
@@ -265,7 +268,7 @@ export function AppShellLayout({ children }: AppShellLayoutProps) {
             },
           ]
         : []),
-      ...(canManageAttendance
+      ...(canManageAttendance || canApproveCorrections
         ? [
             {
               key: "/operations/attendance",
@@ -433,6 +436,7 @@ export function AppShellLayout({ children }: AppShellLayoutProps) {
     canImportErrors,
     canViewAttendance,
     canManageAttendance,
+    canApproveCorrections,
     canViewLeaveTeam,
     canViewFieldTracker,
   ]);

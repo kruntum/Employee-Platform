@@ -122,10 +122,11 @@ export function useValidationEventsQuery(params?: {
   });
 }
 
-export function useCompanySitesQuery() {
+export function useCompanySitesQuery(enabled = true) {
   return useQuery({
     queryKey: attendanceKeys.sites(),
     queryFn: async () => (await api.attendance.listSites()).data,
+    enabled,
   });
 }
 

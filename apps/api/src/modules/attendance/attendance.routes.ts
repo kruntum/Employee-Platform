@@ -1,10 +1,11 @@
-import { PERMISSIONS } from "@employee-platform/shared";
-import { Hono } from "hono";
+import { ERROR_CODES, PERMISSIONS } from "@employee-platform/shared";
+import { Hono, type Context, type Next } from "hono";
 import {
   requireAuth,
   requirePermission,
   type AuthVariables,
 } from "../../middleware/auth";
+import { AppError } from "../../shared/app-error";
 import {
   adjustOtReviewHandler,
   approveCorrectionHandler,
@@ -99,9 +100,32 @@ attendanceRoutes.get(
   requirePermission(PERMISSIONS.ATTENDANCE_VIEW),
   getOtPolicyHandler
 );
+async function requireOtPolicyEditPermission(
+  c: Context<{ Variables: AuthVariables }>,
+  next: Next
+) {
+  const authUser = c.get("authUser");
+  const isAllowed =
+    authUser.roles.some(
+      (r) => r.code === "SUPER_ADMIN" || r.code === "ADMIN" || r.code === "HR"
+    ) ||
+    authUser.permissions.includes(PERMISSIONS.LEAVE_POLICY_MANAGE) ||
+    authUser.permissions.includes(PERMISSIONS.SYSTEM_SETTINGS);
+
+  if (!isAllowed) {
+    throw new AppError({
+      statusCode: 403,
+      code: ERROR_CODES.FORBIDDEN,
+      message: "เฉพาะฝ่ายบุคคล (HR) หรือผู้ดูแลระบบ (ADMIN) เท่านั้นที่แก้ไขเกณฑ์และตัวคูณ OT ได้",
+    });
+  }
+  await next();
+}
+
 attendanceRoutes.patch(
   "/ot-policy",
   requirePermission(PERMISSIONS.ATTENDANCE_MANAGE),
+  requireOtPolicyEditPermission,
   updateOtPolicyHandler
 );
 attendanceRoutes.post(

@@ -285,7 +285,12 @@ const router = createBrowserRouter([
       {
         path: "/operations/attendance",
         element: (
-          <ProtectedRoute requiredPermission={PERMISSIONS.ATTENDANCE_MANAGE}>
+          <ProtectedRoute
+            requiredAnyPermission={[
+              PERMISSIONS.ATTENDANCE_MANAGE,
+              PERMISSIONS.ATTENDANCE_CORRECTION_APPROVE,
+            ]}
+          >
             <AttendanceAdminPage />
           </ProtectedRoute>
         ),

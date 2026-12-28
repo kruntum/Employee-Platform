@@ -5,6 +5,7 @@ import {
   getCurrentPayrollMonth,
   getPayrollCycleRange,
   minutesToHoursDecimal,
+  PERMISSIONS,
   type AttendanceRecordItem,
 } from "@employee-platform/shared";
 import {
@@ -22,6 +23,7 @@ import type { ColumnsType } from "antd/es/table";
 import dayjs from "dayjs";
 import { useMemo, useState } from "react";
 import { DataTableCard } from "../../components/DataTableCard";
+import { useCurrentUserQuery, useHasPermission } from "../auth/useAuth";
 import { useT } from "../../i18n";
 import {
   useAdjustOtReviewMutation,
@@ -36,6 +38,17 @@ const { Text } = Typography;
 export function AttendanceOtReviewTab() {
   const { message } = App.useApp();
   const { bi } = useT();
+  const { data: me } = useCurrentUserQuery();
+  const canManageLeavePolicy = useHasPermission(PERMISSIONS.LEAVE_POLICY_MANAGE);
+  const canManageSystem = useHasPermission(PERMISSIONS.SYSTEM_SETTINGS);
+  const canEditOtPolicy =
+    canManageLeavePolicy ||
+    canManageSystem ||
+    Boolean(
+      me?.user.roles.some(
+        (r) => r.code === "SUPER_ADMIN" || r.code === "ADMIN" || r.code === "HR"
+      )
+    );
 
   const [payrollMonth, setPayrollMonth] = useState<string>(() =>
     getCurrentPayrollMonth()
@@ -411,16 +424,18 @@ export function AttendanceOtReviewTab() {
             <Tag color="blue">
               {bi("รอบ HR", "HR Cycle")}: {cycle.from} – {cycle.to}
             </Tag>
-            <Button
-              size="small"
-              icon={<SettingOutlined />}
-              onClick={openPolicyModal}
-            >
-              {bi(
-                `ตั้งค่าตัวคูณ OT (${rateWeekday}x / วันหยุด ${rateBase}x, ${rateHolOt}x)`,
-                `OT Rates (${rateWeekday}x / Hol ${rateBase}x, ${rateHolOt}x)`
-              )}
-            </Button>
+            {canEditOtPolicy && (
+              <Button
+                size="small"
+                icon={<SettingOutlined />}
+                onClick={openPolicyModal}
+              >
+                {bi(
+                  `ตั้งค่าตัวคูณ OT (${rateWeekday}x / วันหยุด ${rateBase}x, ${rateHolOt}x)`,
+                  `OT Rates (${rateWeekday}x / Hol ${rateBase}x, ${rateHolOt}x)`
+                )}
+              </Button>
+            )}
             <Text type="secondary" className="text-xs">
               {bi(
                 `แสดงรายการที่มี OT หรือโหมดยืดหยุ่น (${rows.length} รายการ)`,
