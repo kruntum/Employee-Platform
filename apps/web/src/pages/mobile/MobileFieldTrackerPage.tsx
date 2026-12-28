@@ -3,11 +3,13 @@ import {
   CheckCircleOutlined,
   ClockCircleOutlined,
   CloseCircleFilled,
+  DownOutlined,
   EnvironmentOutlined,
   FlagOutlined,
   PlusOutlined,
   ReloadOutlined,
   RetweetOutlined,
+  UpOutlined,
   WarningOutlined,
 } from "@ant-design/icons";
 import { ApiClientError } from "@employee-platform/api-client";
@@ -87,8 +89,11 @@ export function MobileFieldTrackerPage() {
   const [selectedJobTypeId, setSelectedJobTypeId] = useState<string | null>(null);
   const [note, setNote] = useState("");
   const [facingMode, setFacingMode] = useState<"environment" | "user">("environment");
+  const [switchingCamera, setSwitchingCamera] = useState(false);
+  const [streamVersion, setStreamVersion] = useState(0);
   const [gpsReading, setGpsReading] = useState<GpsReading | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [expandedJobId, setExpandedJobId] = useState<string | null>(null);
 
   // Force-end modal state
   const [forceEndOpen, setForceEndOpen] = useState(false);
@@ -107,6 +112,9 @@ export function MobileFieldTrackerPage() {
   }, []);
 
   const stopCameraStream = useCallback(() => {
+    if (videoRef.current) {
+      videoRef.current.srcObject = null;
+    }
     if (streamRef.current) {
       for (const track of streamRef.current.getTracks()) {
         track.stop();
@@ -124,30 +132,53 @@ export function MobileFieldTrackerPage() {
 
   useEffect(() => {
     if (phase === "CAMERA_READY" && videoRef.current && streamRef.current) {
-      videoRef.current.srcObject = streamRef.current;
-      void videoRef.current.play().catch(() => {});
+      const videoEl = videoRef.current;
+      videoEl.srcObject = streamRef.current;
+      void videoEl.play().catch(() => {});
     }
-  }, [phase]);
+  }, [phase, streamVersion]);
 
   const openCamera = useCallback(
     async (mode: "environment" | "user") => {
       stopCameraStream();
+      // Give mobile camera hardware a brief moment to release the previous sensor
+      await new Promise((r) => window.setTimeout(r, 120));
+
       if (
         typeof navigator !== "undefined" &&
         navigator.mediaDevices &&
         typeof navigator.mediaDevices.getUserMedia === "function"
       ) {
         try {
-          const stream = await navigator.mediaDevices.getUserMedia({
-            video: {
-              facingMode: { ideal: mode },
-              width: { ideal: 1280 },
-              height: { ideal: 960 },
-            },
-            audio: false,
-          });
+          let stream: MediaStream;
+          try {
+            stream = await navigator.mediaDevices.getUserMedia({
+              video: {
+                facingMode: { exact: mode },
+                width: { ideal: 1280 },
+                height: { ideal: 960 },
+              },
+              audio: false,
+            });
+          } catch {
+            // Fallback to ideal constraint if device rejects exact facingMode
+            stream = await navigator.mediaDevices.getUserMedia({
+              video: {
+                facingMode: { ideal: mode },
+                width: { ideal: 1280 },
+                height: { ideal: 960 },
+              },
+              audio: false,
+            });
+          }
+
           streamRef.current = stream;
           setPhase("CAMERA_READY");
+          setStreamVersion((v) => v + 1);
+          if (videoRef.current) {
+            videoRef.current.srcObject = stream;
+            void videoRef.current.play().catch(() => {});
+          }
           return;
         } catch (err) {
           const name = err instanceof DOMException ? err.name : "";
@@ -220,9 +251,15 @@ export function MobileFieldTrackerPage() {
   }, [bi, facingMode, jobTypes.length, message, openCamera, pendingAction, selectedJobTypeId]);
 
   const toggleFacingMode = async () => {
-    const next = facingMode === "environment" ? "user" : "environment";
-    setFacingMode(next);
-    await openCamera(next);
+    if (switchingCamera) return;
+    setSwitchingCamera(true);
+    try {
+      const next = facingMode === "environment" ? "user" : "environment";
+      setFacingMode(next);
+      await openCamera(next);
+    } finally {
+      setSwitchingCamera(false);
+    }
   };
 
   const submitPhoto = useCallback(
@@ -361,8 +398,9 @@ export function MobileFieldTrackerPage() {
           </div>
 
           <Button
-            size="small"
+            size="middle"
             shape="round"
+            loading={switchingCamera}
             icon={<RetweetOutlined />}
             onClick={() => void toggleFacingMode()}
           >
@@ -452,82 +490,131 @@ export function MobileFieldTrackerPage() {
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-3.5">
-      {/* Phase: Prepare Form (Select Job Type & Note before GPS + Camera) */}
+      {/* Phase: Prepare Form (Mobile-first full-height layout with thumb-friendly actions) */}
       {phase === "PREPARE_FORM" && (
-        <div
-          className="rounded-2xl border p-4"
-          style={{
-            backgroundColor: token.colorBgContainer,
-            borderColor: token.colorBorderSecondary,
-          }}
-        >
-          <div className="mb-3 text-base font-bold">
-            {pendingAction === "START"
-              ? bi("เริ่มงานออกนอกพื้นที่", "Start Off-site Field Job")
-              : pendingAction === "CHECKPOINT"
-                ? bi("บันทึกจุดแวะทำงาน (Checkpoint)", "Record Checkpoint")
-                : bi("จบงานออกนอกพื้นที่", "End Field Job")}
-          </div>
-
-          {pendingAction === "CHECKPOINT" && (
-            <div className="mb-4">
-              <div className="mb-2 text-xs font-semibold" style={{ color: token.colorTextSecondary }}>
-                {bi("เลือกประเภทงาน", "Select Job Type")}
+        <div className="flex min-h-0 flex-1 flex-col justify-between gap-4">
+          <div
+            className="flex flex-1 flex-col gap-4 overflow-y-auto rounded-2xl border p-5"
+            style={{
+              backgroundColor: token.colorBgContainer,
+              borderColor: token.colorBorderSecondary,
+            }}
+          >
+            <div className="flex items-center gap-3">
+              <div
+                className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl text-xl text-white shadow-sm"
+                style={{
+                  background:
+                    pendingAction === "END"
+                      ? "linear-gradient(135deg, #ef4444 0%, #f97316 100%)"
+                      : `linear-gradient(135deg, ${token.colorPrimary} 0%, #0ea5e9 100%)`,
+                }}
+              >
+                {pendingAction === "END" ? <FlagOutlined /> : <EnvironmentOutlined />}
               </div>
-              <div className="grid grid-cols-2 gap-2">
-                {jobTypes.map((jt) => {
-                  const selected = selectedJobTypeId === jt.id;
-                  return (
-                    <button
-                      key={jt.id}
-                      type="button"
-                      onClick={() => setSelectedJobTypeId(jt.id)}
-                      className="flex items-center gap-2 rounded-xl border px-3 py-2.5 text-left text-xs font-medium transition-all"
-                      style={{
-                        borderColor: selected ? jt.color : token.colorBorderSecondary,
-                        backgroundColor: selected ? `${jt.color}18` : token.colorBgContainer,
-                        boxShadow: selected ? `0 0 0 1px ${jt.color}` : "none",
-                      }}
-                    >
-                      <span
-                        className="h-3 w-3 shrink-0 rounded-full"
-                        style={{ backgroundColor: jt.color }}
-                      />
-                      <span className="truncate">{jt.name}</span>
-                    </button>
-                  );
-                })}
+              <div>
+                <div className="text-lg font-bold leading-snug">
+                  {pendingAction === "START"
+                    ? bi("เริ่มงานออกนอกพื้นที่", "Start Off-site Field Job")
+                    : pendingAction === "CHECKPOINT"
+                      ? bi("บันทึกจุดแวะทำงาน", "Record Checkpoint")
+                      : bi("จบงานออกนอกพื้นที่", "End Field Job")}
+                </div>
+                <div className="text-xs" style={{ color: token.colorTextSecondary }}>
+                  {pendingAction === "START"
+                    ? bi(
+                        "ระบุรายละเอียดเพิ่มเติม (ถ้ามี) แล้วถ่ายภาพจุดเริ่มต้น",
+                        "Add optional notes, then capture your start photo"
+                      )
+                    : pendingAction === "CHECKPOINT"
+                      ? bi(
+                          "เลือกประเภทงานและถ่ายภาพยืนยันหน้างาน",
+                          "Select job type and capture on-site proof"
+                        )
+                      : bi(
+                          "ถ่ายภาพยืนยันเมื่อเสร็จสิ้นภารกิจหรือกลับถึงสาขา",
+                          "Capture proof photo upon completing the field job"
+                        )}
+                </div>
               </div>
             </div>
-          )}
 
-          <div className="mb-4">
-            <div className="mb-1.5 text-xs font-semibold" style={{ color: token.colorTextSecondary }}>
-              {bi("หมายเหตุ / สถานที่ (ไม่บังคับ)", "Note / Location (Optional)")}
+            {pendingAction === "CHECKPOINT" && (
+              <div>
+                <div
+                  className="mb-2.5 text-sm font-semibold"
+                  style={{ color: token.colorText }}
+                >
+                  {bi("เลือกประเภทงาน", "Select Job Type")}
+                </div>
+                <div className="grid grid-cols-2 gap-2.5">
+                  {jobTypes.map((jt) => {
+                    const selected = selectedJobTypeId === jt.id;
+                    return (
+                      <button
+                        key={jt.id}
+                        type="button"
+                        onClick={() => setSelectedJobTypeId(jt.id)}
+                        className="flex items-center gap-2.5 rounded-2xl border px-3.5 py-3.5 text-left text-sm font-medium transition-all active:scale-[0.98]"
+                        style={{
+                          borderColor: selected ? jt.color : token.colorBorderSecondary,
+                          backgroundColor: selected ? `${jt.color}1F` : token.colorBgLayout,
+                          boxShadow: selected ? `0 0 0 1.5px ${jt.color}` : "none",
+                        }}
+                      >
+                        <span
+                          className="h-3.5 w-3.5 shrink-0 rounded-full"
+                          style={{ backgroundColor: jt.color }}
+                        />
+                        <span className="truncate">{jt.name}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
+            <div className="flex flex-1 flex-col">
+              <div
+                className="mb-2 text-sm font-semibold"
+                style={{ color: token.colorText }}
+              >
+                {bi("หมายเหตุ / สถานที่ (ไม่บังคับ)", "Note / Location (Optional)")}
+              </div>
+              <Input.TextArea
+                size="large"
+                rows={4}
+                value={note}
+                onChange={(e) => setNote(e.target.value)}
+                placeholder={bi(
+                  "เช่น ด่านศุลกากร, ท่าเรือ, พบลูกค้า, เลขตู้...",
+                  "e.g. Customs checkpoint, port, client site..."
+                )}
+                maxLength={500}
+                showCount
+                style={{ borderRadius: 14, fontSize: 16 }}
+              />
             </div>
-            <Input.TextArea
-              rows={2}
-              value={note}
-              onChange={(e) => setNote(e.target.value)}
-              placeholder={bi(
-                "เช่น ด่านศุลกากร, ท่าเรือ, พบลูกค้า...",
-                "e.g. Customs checkpoint, port, client site..."
-              )}
-              maxLength={500}
-            />
           </div>
 
-          <div className="flex gap-2">
-            <Button block onClick={resetToIdle}>
-              {bi("ยกเลิก", "Cancel")}
-            </Button>
+          <div className="shrink-0 space-y-2.5 pb-1">
             <Button
               type="primary"
+              size="large"
               block
               icon={<CameraOutlined />}
               onClick={() => void proceedToGpsAndCamera()}
+              style={{ height: 54, borderRadius: 16, fontSize: 16, fontWeight: 700 }}
             >
-              {bi("ดึงพิกัดและถ่ายรูป", "Get GPS & Photo")}
+              {bi("ดึงพิกัด GPS และเปิดกล้อง", "Get GPS & Open Camera")}
+            </Button>
+            <Button
+              size="large"
+              block
+              onClick={resetToIdle}
+              style={{ height: 48, borderRadius: 14, fontSize: 15 }}
+            >
+              {bi("ยกเลิก", "Cancel")}
             </Button>
           </div>
         </div>
@@ -763,33 +850,186 @@ export function MobileFieldTrackerPage() {
                 description={bi("ยังไม่มีรอบงานที่เสร็จสิ้นวันนี้", "No completed jobs today")}
               />
             ) : (
-              <div className="space-y-2">
-                {completedToday.map((job) => (
-                  <div
-                    key={job.id}
-                    className="flex items-center justify-between rounded-xl border p-3 text-xs"
-                    style={{ borderColor: token.colorBorderSecondary }}
-                  >
-                    <div>
-                      <div className="flex items-center gap-1.5 font-semibold">
-                        <CheckCircleOutlined style={{ color: token.colorSuccess }} />
-                        <span>
-                          {dayjs(job.startedAt).format("HH:mm")} –{" "}
-                          {job.endedAt ? dayjs(job.endedAt).format("HH:mm") : "-"}
+              <div className="space-y-2.5">
+                {completedToday.map((job) => {
+                  const isExpanded = expandedJobId === job.id;
+                  const checkpointTags = job.checkIns.filter(
+                    (c) => c.type === "CHECKPOINT"
+                  );
+
+                  return (
+                    <div
+                      key={job.id}
+                      className="overflow-hidden rounded-xl border text-xs transition-all"
+                      style={{
+                        borderColor: isExpanded
+                          ? token.colorPrimaryBorder
+                          : token.colorBorderSecondary,
+                      }}
+                    >
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setExpandedJobId(isExpanded ? null : job.id)
+                        }
+                        className="flex w-full items-center justify-between gap-2 p-3 text-left"
+                      >
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-center gap-1.5 font-semibold">
+                            <CheckCircleOutlined
+                              style={{ color: token.colorSuccess }}
+                            />
+                            <span>
+                              {dayjs(job.startedAt).format("HH:mm")} –{" "}
+                              {job.endedAt
+                                ? dayjs(job.endedAt).format("HH:mm")
+                                : "-"}
+                            </span>
+                            {job.isForceEnded && (
+                              <Tag color="orange" className="!m-0 !text-[10px]">
+                                {bi("ปิดย้อนหลัง", "Force-ended")}
+                              </Tag>
+                            )}
+                          </div>
+                          <div
+                            className="mt-0.5 text-[11px]"
+                            style={{ color: token.colorTextSecondary }}
+                          >
+                            {job.checkIns.length} {bi("จุด", "points")} •{" "}
+                            {formatElapsed(job.startedAt, job.endedAt)}
+                          </div>
+                          {checkpointTags.length > 0 && (
+                            <div className="mt-1.5 flex flex-wrap gap-1">
+                              {checkpointTags.map((cp) => (
+                                <Tag
+                                  key={cp.id}
+                                  color={cp.jobType?.color ?? "blue"}
+                                  className="!m-0 !text-[10px]"
+                                >
+                                  {cp.jobType?.name ?? bi("จุดแวะ", "Checkpoint")}
+                                </Tag>
+                              ))}
+                            </div>
+                          )}
+                        </div>
+                        <span
+                          className="shrink-0 text-xs"
+                          style={{ color: token.colorTextSecondary }}
+                        >
+                          {isExpanded ? <UpOutlined /> : <DownOutlined />}
                         </span>
-                        {job.isForceEnded && (
-                          <Tag color="orange" className="!m-0 !text-[10px]">
-                            {bi("ปิดย้อนหลัง", "Force-ended")}
-                          </Tag>
-                        )}
-                      </div>
-                      <div className="mt-0.5 text-[11px]" style={{ color: token.colorTextSecondary }}>
-                        {job.checkIns.length} {bi("จุด", "points")} •{" "}
-                        {formatElapsed(job.startedAt, job.endedAt)}
-                      </div>
+                      </button>
+
+                      {isExpanded && (
+                        <div
+                          className="space-y-2 border-t p-3"
+                          style={{
+                            borderColor: token.colorBorderSecondary,
+                            backgroundColor: token.colorBgLayout,
+                          }}
+                        >
+                          <Image.PreviewGroup>
+                            {job.checkIns.map((ci, idx) => {
+                              const badgeColor =
+                                ci.type === "START"
+                                  ? "#10B981"
+                                  : ci.type === "END"
+                                    ? "#EF4444"
+                                    : ci.jobType?.color ?? "#3B82F6";
+                              const label =
+                                ci.type === "START"
+                                  ? bi("เริ่มงาน", "Start")
+                                  : ci.type === "END"
+                                    ? bi("จบงาน", "End")
+                                    : ci.jobType?.name ??
+                                      bi("จุดแวะ", "Checkpoint");
+                              const mapsUrl = `https://www.google.com/maps?q=${ci.latitude},${ci.longitude}`;
+
+                              return (
+                                <div
+                                  key={ci.id}
+                                  className="flex items-center gap-2.5 rounded-xl border p-2.5"
+                                  style={{
+                                    borderColor: token.colorBorderSecondary,
+                                    backgroundColor: token.colorBgContainer,
+                                  }}
+                                >
+                                  <div
+                                    className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[11px] font-bold text-white"
+                                    style={{ backgroundColor: badgeColor }}
+                                  >
+                                    {idx + 1}
+                                  </div>
+                                  <div className="min-w-0 flex-1">
+                                    <div className="flex flex-wrap items-center gap-1.5 font-semibold">
+                                      <span>{label}</span>
+                                      <span
+                                        className="text-[11px] font-normal"
+                                        style={{
+                                          color: token.colorTextSecondary,
+                                        }}
+                                      >
+                                        {dayjs(ci.checkedAt).format("HH:mm น.")}
+                                      </span>
+                                      {ci.isLowAccuracy && (
+                                        <Tag
+                                          color="warning"
+                                          className="!m-0 !text-[10px]"
+                                        >
+                                          ±{Math.round(ci.accuracyMeters)}m
+                                        </Tag>
+                                      )}
+                                    </div>
+                                    {ci.note && (
+                                      <div
+                                        className="mt-0.5 text-[11px]"
+                                        style={{
+                                          color: token.colorTextSecondary,
+                                        }}
+                                      >
+                                        {ci.note}
+                                      </div>
+                                    )}
+                                    <div className="mt-1 flex flex-wrap items-center gap-2 text-[11px]">
+                                      {ci.detectedSite && (
+                                        <span
+                                          style={{ color: token.colorPrimary }}
+                                        >
+                                          <EnvironmentOutlined className="mr-0.5" />
+                                          {ci.detectedSite.nameTh}
+                                        </span>
+                                      )}
+                                      <a
+                                        href={mapsUrl}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        className="underline"
+                                        style={{ color: token.colorLink }}
+                                      >
+                                        {bi("ดูแผนที่", "View map")} (
+                                        {ci.latitude.toFixed(4)},{" "}
+                                        {ci.longitude.toFixed(4)})
+                                      </a>
+                                    </div>
+                                  </div>
+                                  <Image
+                                    src={apiClient.fieldTracker.getEvidenceContentUrl(
+                                      ci.storageObjectId
+                                    )}
+                                    alt={label}
+                                    width={48}
+                                    height={48}
+                                    className="rounded-lg object-cover"
+                                  />
+                                </div>
+                              );
+                            })}
+                          </Image.PreviewGroup>
+                        </div>
+                      )}
                     </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             )}
           </div>
