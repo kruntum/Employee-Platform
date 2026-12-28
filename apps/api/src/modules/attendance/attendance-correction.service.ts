@@ -139,7 +139,7 @@ async function notifyApprovers(params: {
   const approverRoles = await db
     .select({ id: schema.roles.id })
     .from(schema.roles)
-    .where(inArray(schema.roles.code, ["MANAGER", "ADMIN", "SUPER_ADMIN"]));
+    .where(inArray(schema.roles.code, ["HR", "ADMIN", "SUPER_ADMIN"]));
 
   if (approverRoles.length === 0) return;
 

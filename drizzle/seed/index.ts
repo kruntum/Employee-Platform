@@ -1,3 +1,4 @@
+import { and, eq, inArray } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/postgres-js";
 import postgres from "postgres";
 import {
@@ -66,20 +67,19 @@ const DEFAULT_ROLES: Array<{
     ],
   },
   {
-    code: "MANAGER",
-    name: "Manager",
-    description: "View team members and manage evaluations and incidents",
+    code: "HR",
+    name: "Human Resources",
+    description:
+      "Manage company-wide employees, attendance, leave quotas/policies, payroll exports, and field tracker",
     permissionKeys: [
       PERMISSIONS.MEMBER_VIEW,
+      PERMISSIONS.MEMBER_CREATE,
+      PERMISSIONS.MEMBER_UPDATE,
+      PERMISSIONS.MEMBER_DELETE,
       PERMISSIONS.DEPARTMENT_VIEW,
+      PERMISSIONS.DEPARTMENT_MANAGE,
       PERMISSIONS.POSITION_VIEW,
-      PERMISSIONS.EVALUATION_VIEW,
-      PERMISSIONS.EVALUATION_CREATE,
-      PERMISSIONS.ERROR_RECORD_VIEW,
-      PERMISSIONS.ERROR_RECORD_CREATE,
-      PERMISSIONS.ERROR_RECORD_COST_VIEW,
-      PERMISSIONS.EXPORT_JOB_MANAGE,
-      PERMISSIONS.EXPORT_JOB_IMPORT,
+      PERMISSIONS.POSITION_MANAGE,
       PERMISSIONS.ATTENDANCE_VIEW,
       PERMISSIONS.ATTENDANCE_CHECKIN,
       PERMISSIONS.ATTENDANCE_CHECKOUT,
@@ -94,6 +94,38 @@ const DEFAULT_ROLES: Array<{
       PERMISSIONS.LEAVE_APPROVE,
       PERMISSIONS.LEAVE_POLICY_MANAGE,
       PERMISSIONS.LEAVE_BALANCE_MANAGE,
+      PERMISSIONS.FIELD_TRACKER_USE,
+      PERMISSIONS.FIELD_TRACKER_VIEW_OWN,
+      PERMISSIONS.FIELD_TRACKER_VIEW_DEPARTMENT,
+      PERMISSIONS.FIELD_TRACKER_VIEW_ALL,
+      PERMISSIONS.FIELD_TRACKER_MANAGE,
+    ],
+  },
+  {
+    code: "MANAGER",
+    name: "Manager",
+    description:
+      "Department head: approve department leave, monitor department field routes, and manage operational error/export records",
+    permissionKeys: [
+      PERMISSIONS.MEMBER_VIEW,
+      PERMISSIONS.DEPARTMENT_VIEW,
+      PERMISSIONS.POSITION_VIEW,
+      PERMISSIONS.EVALUATION_VIEW,
+      PERMISSIONS.EVALUATION_CREATE,
+      PERMISSIONS.ERROR_RECORD_VIEW,
+      PERMISSIONS.ERROR_RECORD_CREATE,
+      PERMISSIONS.ERROR_RECORD_COST_VIEW,
+      PERMISSIONS.EXPORT_JOB_MANAGE,
+      PERMISSIONS.EXPORT_JOB_IMPORT,
+      PERMISSIONS.ATTENDANCE_VIEW,
+      PERMISSIONS.ATTENDANCE_CHECKIN,
+      PERMISSIONS.ATTENDANCE_CHECKOUT,
+      PERMISSIONS.ATTENDANCE_CORRECTION_CREATE,
+      PERMISSIONS.LEAVE_VIEW_OWN,
+      PERMISSIONS.LEAVE_VIEW_DEPARTMENT,
+      PERMISSIONS.LEAVE_CREATE,
+      PERMISSIONS.LEAVE_CANCEL_OWN,
+      PERMISSIONS.LEAVE_APPROVE,
       PERMISSIONS.FIELD_TRACKER_USE,
       PERMISSIONS.FIELD_TRACKER_VIEW_OWN,
       PERMISSIONS.FIELD_TRACKER_VIEW_DEPARTMENT,
@@ -490,6 +522,30 @@ async function seed() {
               scope: permRow.defaultScope,
             })
             .onConflictDoNothing();
+        }
+
+        // Remove legacy HR-wide permissions from MANAGER when upgrading existing DBs
+        if (roleDef.code === "MANAGER") {
+          const hrOnlyKeys: PermissionKey[] = [
+            PERMISSIONS.ATTENDANCE_MANAGE,
+            PERMISSIONS.ATTENDANCE_CORRECTION_APPROVE,
+            PERMISSIONS.LEAVE_VIEW_ALL,
+            PERMISSIONS.LEAVE_POLICY_MANAGE,
+            PERMISSIONS.LEAVE_BALANCE_MANAGE,
+          ];
+          const hrOnlyPermIds = hrOnlyKeys
+            .map((k) => permByKey.get(k)?.id)
+            .filter((id): id is string => Boolean(id));
+          if (hrOnlyPermIds.length > 0) {
+            await tx
+              .delete(schema.rolePermissions)
+              .where(
+                and(
+                  eq(schema.rolePermissions.roleId, roleRow.id),
+                  inArray(schema.rolePermissions.permissionId, hrOnlyPermIds)
+                )
+              );
+          }
         }
       }
     });

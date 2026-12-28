@@ -4,6 +4,7 @@ export type DataScope = (typeof DATA_SCOPES)[number];
 export const SYSTEM_ROLE_CODES = [
   "SUPER_ADMIN",
   "ADMIN",
+  "HR",
   "MANAGER",
   "STAFF",
 ] as const;

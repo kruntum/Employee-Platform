@@ -1478,19 +1478,41 @@ async function notifyApproversOfNewLeave(
   endDate: string,
   totalDays: number
 ) {
-  const isManagerRequester = requester.roles.some((r) => r.code === "MANAGER");
-  const targetRoleCodes = isManagerRequester
+  const isElevatedRequester = requester.roles.some(
+    (r) => r.code === "HR" || r.code === "MANAGER"
+  );
+  const targetRoleCodes = isElevatedRequester
     ? ["ADMIN", "SUPER_ADMIN"]
-    : ["MANAGER", "ADMIN", "SUPER_ADMIN"];
+    : ["HR", "MANAGER", "ADMIN", "SUPER_ADMIN"];
 
   const approverRows = await db
-    .select({ userId: schema.userRoles.userId })
+    .select({
+      userId: schema.userRoles.userId,
+      roleCode: schema.roles.code,
+      departmentId: schema.employeeProfiles.departmentId,
+    })
     .from(schema.userRoles)
     .innerJoin(schema.roles, eq(schema.userRoles.roleId, schema.roles.id))
+    .leftJoin(
+      schema.employeeProfiles,
+      eq(schema.employeeProfiles.userId, schema.userRoles.userId)
+    )
     .where(inArray(schema.roles.code, targetRoleCodes));
 
+  const requesterDeptId = requester.employeeProfile?.department?.id ?? null;
   const uniqueApprovers = Array.from(
-    new Set(approverRows.map((a) => a.userId).filter((id) => id !== requester.id))
+    new Set(
+      approverRows
+        .filter((a) => {
+          if (a.userId === requester.id) return false;
+          // Department managers only receive notifications for their own department
+          if (a.roleCode === "MANAGER") {
+            return Boolean(requesterDeptId && a.departmentId === requesterDeptId);
+          }
+          return true;
+        })
+        .map((a) => a.userId)
+    )
   );
 
   if (uniqueApprovers.length === 0) return;
@@ -1775,25 +1797,47 @@ async function assertCanApproveOrReject(
   );
   if (isAdmin) return;
 
-  // Check if requester is a MANAGER -> must escalate to ADMIN/SUPER_ADMIN
+  // Check if requester is HR or MANAGER -> must escalate to ADMIN/SUPER_ADMIN
   const targetRoles = await db
     .select({ code: schema.roles.code })
     .from(schema.userRoles)
     .innerJoin(schema.roles, eq(schema.userRoles.roleId, schema.roles.id))
     .where(eq(schema.userRoles.userId, targetUserId));
 
-  const requesterIsManagerOrHigher = targetRoles.some(
+  const requesterIsElevated = targetRoles.some(
     (r) =>
-      r.code === "MANAGER" || r.code === "ADMIN" || r.code === "SUPER_ADMIN"
+      r.code === "HR" ||
+      r.code === "MANAGER" ||
+      r.code === "ADMIN" ||
+      r.code === "SUPER_ADMIN"
   );
 
-  if (requesterIsManagerOrHigher) {
+  if (requesterIsElevated) {
     throw new AppError({
       statusCode: 403,
       code: ERROR_CODES.FORBIDDEN,
       message:
         "ใบลาของระดับผู้จัดการ/HR ต้องได้รับการอนุมัติจาก ADMIN หรือ SUPER_ADMIN เท่านั้น",
     });
+  }
+
+  // Enforce department isolation when approver only has department-level leave scope
+  const hasAllScope = actor.permissions.includes(PERMISSIONS.LEAVE_VIEW_ALL);
+  if (!hasAllScope) {
+    const actorDeptId = actor.employeeProfile?.department?.id ?? null;
+    const [targetProfile] = await db
+      .select({ departmentId: schema.employeeProfiles.departmentId })
+      .from(schema.employeeProfiles)
+      .where(eq(schema.employeeProfiles.userId, targetUserId))
+      .limit(1);
+
+    if (!actorDeptId || targetProfile?.departmentId !== actorDeptId) {
+      throw new AppError({
+        statusCode: 403,
+        code: ERROR_CODES.FORBIDDEN,
+        message: "คุณสามารถอนุมัติหรือปฏิเสธใบลาได้เฉพาะพนักงานในแผนกของตนเองเท่านั้น",
+      });
+    }
   }
 }
 

@@ -138,7 +138,7 @@ export function UserManualPage({
               </strong>{" "}
               เพื่อใช้ลงเวลาเข้า-ออกงานและยื่นใบลาบนโทรศัพท์มือถือ และสำหรับ{" "}
               <strong style={{ color: token.colorText }}>
-                ฝ่ายบุคคล / HR (Role: MANAGER)
+                ฝ่ายบุคคล / HR (Role: HR)
               </strong>{" "}
               เพื่อตรวจสอบเวลาทำงาน อนุมัติใบลา จัดสรรโควตา ตัดรอบวันที่ 25
               และส่งออกไฟล์ Excel สำหรับทำเงินเดือน
@@ -949,8 +949,8 @@ export function UserManualPage({
               <div>
                 <h2 className="text-base font-bold sm:text-lg">
                   {bi(
-                    "คู่มือสำหรับฝ่ายบุคคล / HR (Role: MANAGER)",
-                    "HR / Manager User Manual (Role: MANAGER)"
+                    "คู่มือสำหรับฝ่ายบุคคล / HR (Role: HR)",
+                    "HR User Manual (Role: HR)"
                   )}
                 </h2>
                 <Text type="secondary" className="text-xs">
@@ -966,18 +966,15 @@ export function UserManualPage({
               style={cardStyle}
             >
               <h3 className="text-sm font-bold sm:text-base">
-                2.1 สิทธิ์การใช้งานของฝ่ายบุคคล (Role: MANAGER) และหมวดเมนู
+                2.1 สิทธิ์การใช้งานของฝ่ายบุคคล (Role: HR) และหมวดเมนู
                 &quot;เวลาทำงานและการลา&quot;
               </h3>
               <Text type="secondary" className="block text-xs leading-relaxed">
                 บัญชีที่มีบทบาท{" "}
+                <strong style={{ color: token.colorText }}>HR</strong>{" "}
+                ได้รับสิทธิ์จัดการข้อมูลพนักงาน เวลาทำงาน ใบลา และติดตามงานออกนอกพื้นที่ทุกแผนก (ส่วน{" "}
                 <strong style={{ color: token.colorText }}>MANAGER</strong>{" "}
-                ได้รับสิทธิ์จัดการเวลาทำงานและใบลาทุกแผนก (
-                <span className="font-mono">attendance.manage</span>,{" "}
-                <span className="font-mono">leave.view.all</span>,{" "}
-                <span className="font-mono">leave.approve</span>,{" "}
-                <span className="font-mono">leave.balance.manage</span>,{" "}
-                <span className="font-mono">leave.policy.manage</span>)
+                จะเห็นเฉพาะแผนกของตนเอง)
               </Text>
               <div
                 className={`grid grid-cols-1 gap-2.5 text-xs ${isMobile ? "" : "sm:grid-cols-2 lg:grid-cols-4"}`}
@@ -1233,7 +1230,7 @@ export function UserManualPage({
                   <Text type="secondary" className="text-xs">
                     ตรวจสอบเหตุผล ผู้รับงานแทน และเปิดดูไฟล์ใบรับรองแพทย์ กด{" "}
                     <strong>อนุมัติ / ปฏิเสธ</strong> — ระบบห้ามอนุมัติใบลาตนเอง
-                    และใบลาของ MANAGER จะส่งต่อไปให้ ADMIN/SUPER_ADMIN
+                    และใบลาของ HR / MANAGER จะส่งต่อไปให้ ADMIN/SUPER_ADMIN
                   </Text>
                 </div>
                 <div className="space-y-1 rounded-xl border p-3" style={subCardStyle}>
