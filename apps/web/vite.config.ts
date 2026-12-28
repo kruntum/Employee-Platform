@@ -52,6 +52,9 @@ export default defineConfig({
       },
       workbox: {
         // Cache static app shell assets ONLY; never cache private API or attendance evidence
+        cleanupOutdatedCaches: true,
+        skipWaiting: true,
+        clientsClaim: true,
         globPatterns: ["**/*.{js,css,html,ico,png,svg,woff2}"],
         navigateFallback: "/index.html",
         navigateFallbackDenylist: [/^\/api\//],

@@ -24,7 +24,11 @@ import {
   useUserAccessQuery,
 } from "../features/rbac/useRbac";
 import { useT } from "../i18n";
-import { getPermissionText } from "../i18n/rbac-labels";
+import {
+  getPermissionText,
+  getRoleText,
+  getScopeLabel,
+} from "../i18n/rbac-labels";
 
 interface UserAccessDrawerProps {
   userId: string | null;
@@ -145,10 +149,13 @@ export function UserAccessDrawer({
               value={selectedRoleIds}
               onChange={setSelectedRoleIds}
               loading={rolesQuery.isLoading}
-              options={(rolesQuery.data ?? []).map((r) => ({
-                label: `${r.code} — ${r.name}`,
-                value: r.id,
-              }))}
+              options={(rolesQuery.data ?? []).map((r) => {
+                const roleInfo = getRoleText(r.code, r.name, r.description, lang);
+                return {
+                  label: `${r.code} — ${roleInfo.name}`,
+                  value: r.id,
+                };
+              })}
             />
             {canManage && (
               <Button
@@ -204,10 +211,13 @@ export function UserAccessDrawer({
                   ]}
                 />
                 <Select<DataScope>
-                  className="w-32"
+                  className="w-40"
                   value={newScope}
                   onChange={setNewScope}
-                  options={DATA_SCOPES.map((s) => ({ label: s, value: s }))}
+                  options={DATA_SCOPES.map((s) => ({
+                    label: `${bi("ขอบเขต", "Scope")}: ${getScopeLabel(s, lang)}`,
+                    value: s,
+                  }))}
                 />
                 <Button
                   icon={<PlusOutlined />}
@@ -225,7 +235,17 @@ export function UserAccessDrawer({
                   {bi("ยังไม่มีการกำหนดสิทธิ์เฉพาะบุคคล", "No per-user overrides configured.")}
                 </Typography.Text>
               ) : (
-                overrides.map((ov) => (
+                overrides.map((ov) => {
+                  const permMeta = (permsQuery.data ?? []).find(
+                    (p) => p.key === ov.permissionKey
+                  );
+                  const permText = getPermissionText(
+                    ov.permissionKey,
+                    permMeta?.name ?? ov.permissionKey,
+                    permMeta?.description ?? null,
+                    lang
+                  );
+                  return (
                   <div
                     key={ov.permissionKey}
                     className="flex items-center justify-between rounded px-3 py-2"
@@ -235,8 +255,9 @@ export function UserAccessDrawer({
                       <Tag color={ov.effect === "ALLOW" ? "green" : "red"}>
                         {ov.effect}
                       </Tag>
+                      <span className="text-sm font-medium">{permText.name}</span>
                       <CodeTag>{ov.permissionKey}</CodeTag>
-                      <Tag>{ov.scope}</Tag>
+                      <Tag>{getScopeLabel(ov.scope, lang)}</Tag>
                     </Space>
                     {canManage && (
                       <Button
@@ -248,7 +269,8 @@ export function UserAccessDrawer({
                       />
                     )}
                   </div>
-                ))
+                  );
+                })
               )}
             </div>
 
